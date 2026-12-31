@@ -170,7 +170,7 @@ func _reprint(node: Node) -> void:
 
 
 func _poster_ink(enabled: bool) -> void:
-	$Halftone.material.set_shader_parameter("poster", enabled)
+	Ink.print_style($Halftone.material, enabled)
 
 
 func _change(where: String) -> void:

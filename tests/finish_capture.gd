@@ -36,7 +36,7 @@ func _run() -> void:
 	screen.add_child(page)
 	ink.material = ShaderMaterial.new()
 	ink.material.shader = preload("res://ui/halftone.gdshader")
-	page.poster_changed.connect(func(active: bool): ink.material.set_shader_parameter("poster",active))
+	page.poster_changed.connect(func(active: bool): Ink.print_style(ink.material,active))
 	ink.z_index = 10
 	ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen.add_child(ink)
@@ -94,4 +94,23 @@ func _draw_page(label: String, crash: bool, extent := Vector2i(396,765)) -> void
 		push_error("Cannot render " + label)
 		quit(1)
 		return
+	if not _has_ink(image):
+		push_error("Missing artwork in " + label)
+		quit(1)
+		return
 	print(label," ",extent)
+
+
+func _has_ink(image: Image) -> bool:
+	# An incompatible screen shader can compile yet return a single color.
+	# Each of these screens must show both a red fill and black outlines.
+	var red := false
+	var black := false
+	for y in range(0,image.get_height(),9):
+		for x in range(0,image.get_width(),9):
+			var pixel := image.get_pixel(x,y)
+			red = red or (pixel.r > .62 and pixel.g < .36 and pixel.b < .36)
+			black = black or (maxf(pixel.r,maxf(pixel.g,pixel.b)) < .06)
+			if red and black:
+				return true
+	return false

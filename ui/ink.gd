@@ -29,6 +29,14 @@ static func sheet() -> Color:
 	return SLATE if dark else PAPER
 
 
+static func print_style(material: ShaderMaterial, poster: bool) -> void:
+	# Separate programs keep the screen sampler working on older GLES drivers.
+	# Both use the same four plates and remain behind the halftone switch.
+	var shader := preload("res://ui/poster_ink.gdshader") if poster else preload("res://ui/halftone.gdshader")
+	if material.shader != shader:
+		material.shader = shader
+
+
 static func text_color(opacity := 1.0) -> Color:
 	return Color(Color.WHITE if dark else BLACK, opacity)
 

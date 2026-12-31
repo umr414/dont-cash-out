@@ -19,6 +19,8 @@ The experimental snapshot uses its own save, Android package and page path. Chec
 
 ### Finale review
 
+Verify a fresh Android launch with Color halftone on. Check the title, winning dare, last stamp and return to the menu on a GLES 3.0 device. A successful shader compilation alone can miss a solid-color screen. Compare the same views with printing off.
+
 Run `godot --path . --script tests/finish_capture.gd` with a graphical renderer. The test writes PNGs to `builds/finale/` using a temporary four-player table. Compare the torn paper, centered dare and three separate words with the [reference captures](nearby.md#at-the-table). Check the star, side marks, button edges and the longest names at phone and landscape sizes. The halftone should disappear with printing off, and the heavier red ink should disappear on returning home.
 
 ## Solo and shared controls
