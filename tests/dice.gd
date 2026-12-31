@@ -43,7 +43,8 @@ func _measure(body: ThrowBody) -> void:
 func _run() -> void:
 	seed(931)
 	for i in 2:
-		var view := DieView.new(Color("edd600"), -1.0 if i == 0 else 1.0)
+		# Exercise the native 3D viewport and the Android mesh projection.
+		var view := DieView.new(Color("edd600"), -1.0 if i == 0 else 1.0, i == 1)
 		root.add_child(view)
 		view.body.impact.connect(func(): impacts += 1)
 		view.landed.connect(func(): landings += 1)

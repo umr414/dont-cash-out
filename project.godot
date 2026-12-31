@@ -29,6 +29,12 @@ window/dpi/allow_hidpi=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+; The unlit die is the only mesh. Keep the GLES scene shader small on phones.
+limits/opengl/max_lights_per_object.android=2
+limits/opengl/max_renderable_lights.android=2
+limits/opengl/max_decals.android=2
+; Some ES 3.0 drivers cannot report or save compiled program binaries.
+shader_compiler/shader_cache/enabled.android=false
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 textures/default_filters/use_nearest_mipmap_filter=false

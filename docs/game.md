@@ -53,7 +53,11 @@ The artwork uses a three-times raster scale. The launcher mark is centered insid
 | Black | `#000000` | Text, outlines, offset shadows and halftones |
 | Gray | `#C5C4BC` | Foil and unavailable actions |
 
-The drawings under `tools/ink` define the anchors, corner variations and registration of each of three cels. The printed strips play at one drawing every 200 ms. Interface fades use cubic easing. The die is the sole 3D object. Its face is chosen before launch. Godot simulates the impulse, gravity, collisions and rebound while the airborne angular velocity guides the die onto that face. The ink shader uses halftone dots instead of light gradients, with an inverted shell closing the silhouette. Line wobble freezes the drawings and the die outline when switched off. Roll animation controls the throw and related motion separately. New browser saves honor the system preference for reduced motion.
+The drawings under `tools/ink` define the anchors, corner variations and registration of each of three cels. The printed strips play at one drawing every 200 ms. Interface fades use cubic easing. Switching off Line wobble freezes the drawings and die outline. Roll animation controls the throw separately. New browser saves honor the system preference for reduced motion.
+
+The die is the only 3D object. Godot simulates its impulse, gravity, collisions and rebound. While it is airborne, its angular velocity guides it toward the face chosen before launch.
+
+Both builds use the same beveled mesh, physical pose, orthographic camera and three ink frames. The browser draws the mesh in a 3D viewport. On Android a vertex shader projects the same triangles onto the canvas to avoid losing the die on drivers that mishandle transparent 3D buffers. Both paths use `dice/print_face.gdshaderinc` for the pips, outlines and dotted shading. The tray applies the yellow ink to the finished silhouette.
 
 ## Four-color printing
 

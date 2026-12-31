@@ -67,8 +67,22 @@ Tests use isolated saves. The reset test verifies the backup as well as the curr
 
 The audio check sampled the active Web Audio output across both overlays, a loop boundary, mute and unmute. Both overlays lowered the level and reduced the high frequencies. The Windows WebKit test checks the displayed pixels after rotation as well as the WebGL framebuffer. A fallback presents the live image on a 2D canvas after the first backing-size change on that port.
 
+## Version 0.1.0
+
+### Browser
+
+Chromium completed the playthrough on both the local HTTP export and GitHub Pages. All 16 public files matched the export byte for byte. The print test checked dot positions across different pages and interface scales. Disabling Color halftone restored flat paper and persisted after a reload.
+
 ### Android package
 
 The signed APK has application ID `com.umr414.dontcashout`, version 0.1.0 (code 1), minimum API 24 and target API 36. It uses OpenGL ES 3.0. The manifest has no permission requests. The package contains ARMv7, ARM64 and x86-64 libraries, the original loop and all six license files.
 
 Android Build Tools verified the v2 and v3 signatures and 16 KiB ZIP alignment. All 64-bit library load segments were aligned to at least 16 KiB. The foreground and monochrome ink fit inside a 66-unit circle on a 108-unit grid in all five exported launcher densities.
+
+### Die and controls
+
+On an Android 7.0 emulator the original transparent 3D render target lost the die while the game continued scoring. The Android export now projects the same 3D mesh into the canvas. Check the side pips, outline and shadow in motion as well as the top number after landing. Four comparison poses, including a midair rotation, matched the browser die. The physics suite exercised both rendering paths.
+
+At 360 × 720, practice showed 5 followed by 3 and a payout of 16. Closing practice left all three tickets. A standard Android Back press closed Settings and returned to the title. Disabling line wobble and four-color printing left the physical roll active. The running total stayed at zero throughout a held throw and increased once on release.
+
+A cold launch restored the active target of 15, score of 2 and display preferences. Cashing out left two tickets. The shop converted the two points to four bucks. Inventory recorded one real ticket, one cash-out and no practice results. These checks used a software emulator. Testing touch feel, speaker playback and frame rate requires a physical phone.

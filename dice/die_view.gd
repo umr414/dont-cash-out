@@ -12,6 +12,8 @@ const VIEW_SIZE := 2.4
 var body: ThrowBody
 var material: ShaderMaterial
 var outline: ShaderMaterial
+var _paper_mesh: PressMesh
+var paint: Color
 var wobble := true:
 	set(enabled):
 		if wobble == enabled:
@@ -27,26 +29,33 @@ var _side := 1.0
 var _face := 1
 
 
-func _init(color: Color, side: float) -> void:
+func _init(color: Color, side: float, project_in_canvas := OS.has_feature("android")) -> void:
 	size = Vector2i(672, 672)
 	transparent_bg = true
 	own_world_3d = true
 	handle_input_locally = false
 	render_target_update_mode = SubViewport.UPDATE_ONCE
-	msaa_3d = Viewport.MSAA_2X
+	# Both render paths use one physical body and the same orthographic camera.
+	disable_3d = project_in_canvas
 	_side = side
+	paint = color
 	body = ThrowBody.new()
+	body.landed.connect(_land)
+	if not project_in_canvas:
+		_build_surface()
+
+
+func _build_surface() -> void:
+	msaa_3d = Viewport.MSAA_2X
 	var shell := MeshInstance3D.new()
 	shell.mesh = IvoryMesh.shared_mesh()
 	material = ShaderMaterial.new()
 	material.shader = PRINT
-	material.set_shader_parameter("paint", color)
 	outline = ShaderMaterial.new()
 	outline.shader = preload("res://dice/outline.gdshader")
 	material.next_pass = outline
 	shell.material_override = material
 	body.add_child(shell)
-	body.landed.connect(_land)
 
 
 func _ready() -> void:
@@ -63,6 +72,10 @@ func _ready() -> void:
 		_plane(Vector3(0, .85, sign_value * 1.05), Vector3(3, 2, .2))
 	add_child(body)
 	body.pose(_face, _side * .37)
+	if disable_3d:
+		_paper_mesh = PressMesh.new(camera, FOCUS, size.x)
+		add_child(_paper_mesh)
+		_paper_mesh.sync(body.transform, _cel)
 
 
 func _plane(at: Vector3, bounds: Vector3) -> void:
@@ -80,6 +93,8 @@ func show_face(face: int) -> void:
 	_face = face
 	if is_node_ready():
 		body.pose(face, _side * .37)
+		if _paper_mesh:
+			_paper_mesh.sync(body.transform, _cel)
 		render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -90,11 +105,15 @@ func roll(face: int) -> void:
 
 
 func _land() -> void:
+	if _paper_mesh:
+		_paper_mesh.sync(body.transform, _cel)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	landed.emit()
 
 
 func _process(delta: float) -> void:
+	if _paper_mesh and body.rolling:
+		_paper_mesh.sync(body.transform, _cel)
 	if not wobble:
 		return
 	_timer += delta
@@ -105,7 +124,10 @@ func _process(delta: float) -> void:
 
 
 func _update_ink() -> void:
-	material.set_shader_parameter("cel", float(_cel))
-	outline.set_shader_parameter("cel", float(_cel))
+	if _paper_mesh:
+		_paper_mesh.sync(body.transform, _cel)
+	elif material:
+		material.set_shader_parameter("cel", float(_cel))
+		outline.set_shader_parameter("cel", float(_cel))
 	if not body.rolling:
 		render_target_update_mode = SubViewport.UPDATE_ONCE

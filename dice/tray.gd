@@ -101,6 +101,7 @@ func _draw() -> void:
 	var center := size * .5 + Vector2(unit * (pos.x+.21), unit * (.55 + pos.z * .9))
 	var shadow := Vector2(1.28,.34) * unit * (1 - .25 * (pos.y - .5))
 	draw_texture_rect(SHADOW,Rect2(center - shadow * .5, shadow), false)
-	draw_texture_rect(stage.get_texture(),area,false)
+	# The plate is monochrome. Tint it in the same canvas pass as the UI.
+	draw_texture_rect(stage.get_texture(), area, false, stage.paint)
 	if _keyboard and has_focus():
 		draw_rect(Rect2(Vector2.ZERO, size), Ink.BLACK, false, 2.0)
