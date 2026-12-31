@@ -1,6 +1,8 @@
 # Don't Cash Out!
 
-[Play in your browser](https://umr414.github.io/dont-cash-out/) · [Download the Android APK](https://github.com/umr414/dont-cash-out/releases/download/v0.1.0/DontCashOut.apk) · [How the game works](docs/game.md) · [Test plan](docs/qa.md)
+[Play in your browser](https://umr414.github.io/dont-cash-out/) · [Download the Android APK](https://github.com/umr414/dont-cash-out/releases/download/v1.0.0/DontCashOut.apk) · [How the game works](docs/game.md) · [Test plan](docs/qa.md)
+
+**Version 1.0** is the first stable single-player release by [umr414](https://github.com/umr414). You can install the signed Android update over the 0.1.0 playtest and keep your progress.
 
 **Can you win 1,000 bucks?** Scratch a ticket, roll toward its target and decide whether to keep your points or risk them for double.
 
