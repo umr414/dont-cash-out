@@ -14,7 +14,7 @@
 ## Play
 
 1. Scratch or tap the foil to reveal a number from 1 through 25. Your first touch spends one ticket and locks that target.
-2. Roll the die. Each throw adds its top face to your total. Hold **Roll** to continue through safe throws. The hold stops before the next throw could bust.
+2. Tap **Roll**. Hold or tap again while the die spins to keep it moving. Once the top face starts to settle, that throw is locked. It adds one number to your total.
 3. **Cash Out** banks your current total as points. Match the target exactly for twice its value. Go over and this ticket pays zero.
 4. In the **Shop**, trade all banked points for 2 bucks each. A ticket costs 10 bucks. Your first three are free.
 5. Track your balance and records in **Inventory**. Reaching 1,000 bucks marks the achievement permanently. You can keep playing.

@@ -9,6 +9,7 @@ var paint := Ink.YELLOW
 var plain := false
 var point_size := 30
 var stacked := false
+var instant_down := false
 var frame := 0
 var _depth := 0.0
 var _hover := false
@@ -44,6 +45,10 @@ func _notification(what: int) -> void:
 func _animate(pressed_amount := 0.0) -> void:
 	if _move and _move.is_valid():
 		_move.kill()
+	if instant_down and pressed_amount > 0.0:
+		_depth = 1.0
+		queue_redraw()
+		return
 	var dest := pressed_amount if pressed_amount else (-.38 if _hover and not disabled else 0.0)
 	_move = Ink.transition(self, Tween.EASE_OUT)
 	_move.tween_method(func(d: float): _depth = d; queue_redraw(), _depth, dest, .105)

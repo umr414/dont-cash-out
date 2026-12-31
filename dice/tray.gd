@@ -7,16 +7,16 @@ signal impact
 
 const SHADOW := preload("res://art/icons/shadow.png")
 var stage := DieView.new(Ink.YELLOW, -1)
-var _impact := false
-var _tracking := false
-var _start := Vector2.ZERO
 var _keyboard := false
+var _still_face := 0
+var _wait := 0.0
 
 
 func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	add_child(stage)
 	stage.landed.connect(_settled)
+	stage.body.impact.connect(impact.emit)
 	accessibility_name = "Roll the die"
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
@@ -30,20 +30,38 @@ func rest(face: int, motion: bool) -> void:
 
 
 func toss(face: int, motion: bool) -> void:
-	if not motion:
-		rest(face, false)
-		impact.emit()
-		get_tree().create_timer(.13).timeout.connect(_settled)
-		return
-	_impact = false
-	stage.roll(face)
+	if motion:
+		stage.roll(face)
+	else:
+		# Reduced motion keeps the previous face until the gesture finishes.
+		_still_face = face
+		_wait = ThrowBody.TAP_DRIVE
+	stage.body.held = true
 	set_process(true)
 
 
-func _process(_delta: float) -> void:
-	if stage.body.elapsed >= .49 and not _impact:
-		_impact = true
+func boost() -> void:
+	if _still_face:
+		_wait = ThrowBody.TAP_DRIVE
+		stage.body.held = true
+	elif stage.body.boost():
+		stage.body.held = true
+
+
+func release_hold() -> void:
+	stage.body.held = false
+
+
+func _process(delta: float) -> void:
+	if _still_face:
+		_wait -= delta
+		if stage.body.held or _wait > 0.0:
+			return
+		rest(_still_face, false)
+		_still_face = 0
 		impact.emit()
+		_settled()
+		return
 	queue_redraw()
 
 
@@ -54,24 +72,15 @@ func _settled() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseButton or event is InputEventScreenTouch:
 		_keyboard = false
-		if event.pressed:
-			_start = event.position
-			_tracking = true
-		elif _tracking:
-			_tracking = false
-			var outside := not Rect2(Vector2.ZERO,size).has_point(event.position)
-			if outside and _start.y - event.position.y >= 24:
-				pressed.emit()
-				accept_event()
 	elif event is InputEventKey:
 		_keyboard = true
 
 
 static func fit(box: Vector2, elevation: float) -> Rect2:
 	# Pull back slightly as the body rises to keep the rotating corners in frame.
-	var flight := smoothstep(.52, 1.05, elevation)
+	var flight := smoothstep(.5, .95, elevation)
 	var unit := minf(154.0, (box.y - 10.0) / lerpf(1.64, 2.32, flight))
 	var center := box * .5 - Vector2(0, unit * lerpf(.063,-.02,flight))
 	var side := Vector2.ONE * unit * DieView.VIEW_SIZE

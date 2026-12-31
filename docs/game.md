@@ -6,7 +6,7 @@ For example, a target of 12 and a total of 10 let you take 10 points now. Rollin
 
 ## Balance
 
-Each target is an independent uniform draw from 1 to 25 inclusive. Successive tickets can have the same number. Each die roll is a separate uniform draw from 1 to 6. Holding Roll continues only when all six outcomes are safe. Starting a hold while already at risk takes just the one requested roll.
+Each target is an independent uniform draw from 1 to 25 inclusive. Successive tickets can have the same number. Each throw makes one uniform draw from 1 to 6. Holding or tapping again during the spin extends that throw. The odds and the number of draws stay the same.
 
 Players start with three tickets. A point trades for two bucks. Both the single and five-pack cost ten bucks per ticket. The 1,000-buck challenge uses the current spendable balance and records its all-time high. Spending afterwards never removes the achievement.
 
@@ -19,6 +19,12 @@ Run `node tools/balance.cjs` to enumerate all die outcomes for each target and c
 3. Only an open ticket accepts a roll or cash out. A result remains a receipt until dismissed. Loading a receipt never credits it again.
 4. The shop can change the balances without touching the active card. Inventory distinguishes unspent points from lifetime points earned.
 5. Browser saves use the local key `dont-cash-out.wallet.v1` and a last-good backup. Native saves use `user://wallet-v1.json`. Validation checks the face, target, total, roll count, outcome and ledger before loading.
+
+## Rolling
+
+Press **Roll** or the die to launch. The first physics step starts a turn around the vertical axis so the corners can clear the table. Holding sustains the spin. An extra tap gives it another 180 ms of drive from its current pose.
+
+On release, a cubic ease-out brings the die to its saved face. The last eighth of that turn and the bounce ignore input. A late press cannot queue a second throw. The next press works as soon as the die lands, even during the score fade. Switching focus releases the hold. With motion off, the previous face stays still until the gesture ends.
 
 ## Ink and motion
 

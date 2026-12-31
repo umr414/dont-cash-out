@@ -57,7 +57,8 @@ async function picture(label) {
   return {pixel,count}
 }
 const contact=async(type,x,y)=>{
-  await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,radiusX:4,radiusY:4,id:1}]})
+  const ended=type==='touchEnd' || type==='touchCancel'
+  await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:ended?[]:[{x,y,radiusX:4,radiusY:4,id:1}]})
   await wait(42)
 }
 async function touchRub(){
@@ -147,32 +148,72 @@ async function firstRun(){
 }
 
 async function highTarget(){
+  const bankIsReady=img=>img.count(195,692,130,64,'yellow')>2500
   await fixture({card:card(25),tickets:1})
   await contact('touchStart',95,739)
-  await wait(2550)
-  assert((await save()).card.rolls>=2,'Touch hold failed to repeat')
+  await wait(1450)
+  const first=await save()
+  assert.equal(first.card.rolls,1,'Holding added a second result')
+  assert(!bankIsReady(await picture('held')),'Hold ended before release')
   await page.setViewportSize({width:812,height:375})
   await wait(360)
   await picture('rotated')
   await page.setViewportSize({width:360,height:800})
   await contact('touchEnd')
-  await wait(1310)
-  let mark=await save()
-  const before=mark.card.rolls
-  await wait(1160)
-  assert.equal((await save()).card.rolls,before,'Release must stop a hold')
-  await fixture({card:card(25,16,4,5)})
-  await page.mouse.move(89,738)
+  await wait(980)
+  assert.deepEqual(await save(),first,'Release changed the committed face')
+  assert(bankIsReady(await picture('released')),'Hold did not settle')
+
+  for(let i=0;i<11;i++)await tap(95,731,85)
+  const second=await save()
+  assert.equal(second.card.rolls,2,'Repeated taps counted as separate throws')
+  assert.equal(second.card.total,first.card.total+second.card.last)
+  assert(!bankIsReady(await picture('retaps')),'Die stopped between quick taps')
+  await wait(1000)
+  assert(bankIsReady(await picture('after-retaps')),'Repeated taps did not settle')
+  assert.deepEqual(await save(),second)
+
+  // Press and hold again during the readable landing. This input must neither
+  // extend the throw nor start a new one when the button becomes available.
+  await page.mouse.click(91,734)
+  await wait(445)
   await page.mouse.down()
-  await wait(4950)
-  mark=await save()
-  const n=mark.card.rolls
-  assert(mark.card.total>=20&&mark.card.total<=25,'Hold should stop at first possible risk')
-  await wait(1300)
-  assert.equal((await save()).card.rolls,n,'Hold continued after safe rolls')
+  await wait(920)
+  assert(bankIsReady(await picture('late-hold')),'Late press restarted the spin')
   await page.mouse.up()
-  await picture('risk')
-  await fixture({card:card(25,20,3,6)})
+  await wait(350)
+  assert.equal((await save()).card.rolls,3,'Late press queued a new throw')
+  await contact('touchStart',92,733)
+  await wait(440)
+  await contact('touchCancel')
+  await wait(915)
+  assert.equal((await save()).card.rolls,4,'Cancelled touch changed the number of throws')
+  assert(bankIsReady(await picture('touch-cancel')),'Cancelled touch left the die spinning')
+
+  await fixture({card:card(1)})
+  await page.mouse.move(165,424)
+  await page.mouse.down()
+  await wait(1420)
+  const end=await save()
+  assert.equal(end.card.rolls,1)
+  assert(end.card.outcome===2 || end.card.outcome===3)
+  const pending=await picture('held-final')
+  assert(pending.count(35,695,125,60,'red')>2800,'Terminal throw ended while held')
+  assert(pending.count(199,695,122,60,'silver')>2400,'Terminal throw disclosed its outcome')
+  await page.mouse.up()
+  await wait(1500)
+  assert.deepEqual(await save(),end,'Paid twice on release')
+  await picture('held-receipt')
+
+  await fixture({card:card(25),motion:false})
+  await contact('touchStart',92,733)
+  await wait(650)
+  assert(!bankIsReady(await picture('still-held')))
+  await contact('touchEnd')
+  await wait(450)
+  assert(bankIsReady(await picture('still-released')))
+  assert.equal((await save()).card.rolls,1)
+  await fixture({card:card(25,20,3,6),motion:true})
   await picture('decision')
   await page.mouse.move(160,428)
   await page.mouse.down()
@@ -180,7 +221,7 @@ async function highTarget(){
   await page.mouse.up()
   await wait(1540)
   assert.equal((await save()).card.rolls,7,'Flick did not roll')
-  console.log('Touch hold, rotation, mouse hold and flick passed')
+  console.log('Hold, rotation, repeated taps, late input, single settlement, reduced motion and flick passed')
 }
 
 async function shop(){
@@ -269,8 +310,8 @@ async function run(){
   page.on('pageerror',e=>issues.push(e.message.slice(0,230)))
   page.on('console',m=>{if(m.type()==='error')issues.push(m.text().slice(0,230))})
   await firstRun()
+  await highTarget()
   if(!offline) {
-    await highTarget()
     await shop()
     await states()
   }

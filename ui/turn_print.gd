@@ -13,6 +13,7 @@ var _stock_alpha := 1.0
 var frame := 0
 var card: Ticket
 var score_alpha := 1.0
+var _score_change: Tween
 var score_rect: Rect2
 var target_rect: Rect2
 var tray_rect: Rect2
@@ -26,10 +27,23 @@ func _ready() -> void:
 
 
 func read() -> void:
+	if _score_change and _score_change.is_valid():
+		_score_change.kill()
 	_stock = ledger.tickets
 	_stock_alpha = 1.0
 	card = Ticket.restore(ledger.card.snapshot()) if ledger.card else null
 	queue_redraw()
+
+
+func reveal_score() -> void:
+	# A new throw is already allowed. Capture only the one that just landed.
+	var result := Ticket.restore(ledger.card.snapshot())
+	if _score_change and _score_change.is_valid():
+		_score_change.kill()
+	_score_change = Ink.transition(self)
+	_score_change.tween_method(fade_score, score_alpha, 0.0, .065)
+	_score_change.tween_callback(func(): card = result)
+	_score_change.tween_method(fade_score, 0.0, 1.0, .115)
 
 
 func spend_ticket() -> void:
@@ -96,7 +110,9 @@ func _live(ink: Color) -> void:
 	Ink.panel(self,distance_rect,Ink.PAPER,10,3.2,0,frame)
 	Ink.words(self,distance_rect,"%d TO GO" % card.gap(),30,Ink.DISPLAY,ink)
 	_rays(distance_rect.get_center(),109,.77)
-	var hint := "Hold ROLL to keep rolling safely."
+	var hint := "Hold or tap to keep it spinning."
+	if not ledger.motion:
+		hint = "Tap ROLL or the die."
 	var gap := card.gap()
 	if gap == 6:
 		hint = "6 wins %d pts. No risk yet." % (card.target*2)

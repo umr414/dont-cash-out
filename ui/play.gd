@@ -8,7 +8,6 @@ var body := Control.new()
 var print_layer := TurnPrint.new()
 var tray := Tray.new()
 var patch: ScratchPad
-var _held := false
 var _rolling := false
 
 
@@ -18,13 +17,15 @@ func build() -> void:
 	print_layer.ledger = ledger
 	body.add_child(print_layer)
 	body.add_child(tray)
-	tray.pressed.connect(_tap_die)
 	tray.landed.connect(_land)
 	tray.impact.connect(func(): cue.emit("land"))
 	header(LOGO,true)
 	var roll := button("Roll","ROLL",Ink.RED,44,Callable())
-	roll.button_down.connect(_down)
-	roll.button_up.connect(_up)
+	roll.instant_down = true
+	for control: BaseButton in [roll, tray]:
+		control.button_down.connect(_down)
+		control.button_up.connect(tray.release_hold)
+		control.focus_exited.connect(tray.release_hold)
 	button("Bank","CASH OUT",Ink.YELLOW,39,_bank).stacked = true
 	button("Next","NEXT TICKET",Ink.RED,36,_next)
 	for b: Press in [buttons.Roll,buttons.Bank,buttons.Next]:
@@ -127,28 +128,26 @@ func _uncover() -> void:
 	_switch(View.ROLL)
 
 
+func _notification(what: int) -> void:
+	if _rolling and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,
+			NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		tray.release_hold()
+
+
 func _down() -> void:
-	if locked or _modal or _rolling or view != View.ROLL:
+	if _modal or view != View.ROLL:
 		return
-	_held = true
-	_throw()
-
-
-func _up() -> void:
-	_held = false
-
-
-func _tap_die() -> void:
-	if not locked and not _modal and not _rolling and view == View.ROLL:
-		_throw()
-
-
-func _throw() -> void:
+	if _rolling:
+		tray.boost()
+		return
+	if locked:
+		return
 	var face := ledger.roll()
 	if face == 0:
 		return
 	locked = true
 	_rolling = true
+	buttons.Bank.enable(false)
 	cue.emit("dice")
 	tray.toss(face,ledger.motion)
 
@@ -158,27 +157,17 @@ func _land() -> void:
 		return
 	_rolling = false
 	if not ledger.playing():
-		_held = false
 		# Briefly let the player read the last face before applying the stamp.
 		await get_tree().create_timer(.19).timeout
 		_switch(View.RESULT)
 		return
-	var change := Ink.transition(self)
-	change.tween_method(print_layer.fade_score,1.0,0.0,.085)
-	change.tween_callback(print_layer.read)
-	change.tween_method(print_layer.fade_score,0.0,1.0,.13)
-	await change.finished
+	print_layer.reveal_score()
 	buttons.Bank.enable(true)
-	if _held and ledger.card.gap() >= Ticket.SIDES and buttons.Roll.is_pressed():
-		_throw()
-		return
-	_held = false
 	locked = false
 
 
 func _bank() -> void:
 	if view == View.ROLL and not _rolling and ledger.cash_out():
-		_held = false
 		_switch(View.RESULT)
 
 
