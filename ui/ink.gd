@@ -1,6 +1,6 @@
 class_name Ink
 extends RefCounted
-## Shared printing ink and type. All measurements use the same 360-unit column.
+## Shared printing ink and type. Measurements use the page's virtual units.
 
 const BLACK := Color("000000")
 const PAPER := Color("fef6dd")
@@ -19,7 +19,8 @@ const ICONS := {
 	"ticket": preload("res://art/icons/ticket.png"), "point": preload("res://art/icons/point.png"),
 	"shop": preload("res://art/icons/shop.png"), "inventory": preload("res://art/icons/inventory.png"),
 	"sound": preload("res://art/icons/sound.png"), "silent": preload("res://art/icons/silent.png"),
-	"help": preload("res://art/icons/help.png")
+	"help": preload("res://art/icons/help.png"),
+	"settings": preload("res://art/icons/settings.png")
 }
 
 static func words(canvas: CanvasItem, rect: Rect2, text: String, px: int,
@@ -42,21 +43,23 @@ static func number(value: int) -> String:
 	return text
 
 
-static func icon(canvas: CanvasItem, key: String, at: Vector2, side: float) -> void:
+static func icon(canvas: CanvasItem, key: String, at: Vector2, side: float, alpha := 1.0) -> void:
 	if key == "":
 		return
 	var image: Texture2D = ICONS[key]
-	canvas.draw_texture_rect(image, Rect2(at - Vector2.ONE * side / 2, Vector2.ONE * side), false)
+	canvas.draw_texture_rect(image, Rect2(at - Vector2.ONE * side / 2, Vector2.ONE * side), false, Color(1,1,1,alpha))
 
 
-static func cel(canvas: CanvasItem, strip: Texture2D, area: Rect2, index: int) -> void:
+static func cel(canvas: CanvasItem, strip: Texture2D, area: Rect2, index: int, alpha := 1.0) -> void:
 	var cell := strip.get_size() / Vector2(3, 1)
 	var src := Rect2(Vector2(index * cell.x, 0), cell)
-	canvas.draw_texture_rect_region(strip, area, src.grow(-1.0))
+	canvas.draw_texture_rect_region(strip, area, src.grow(-1.0), Color(1,1,1,alpha))
 
 
 static func panel(canvas: CanvasItem, area: Rect2, fill: Color, radius := 10.0,
 		stroke := 3.0, shadow := 0.0, frame := 0) -> void:
+	if minf(area.size.x, area.size.y) <= stroke + 2:
+		return
 	var rect := area.grow(-stroke / 2)
 	var r := minf(radius, minf(rect.size.x, rect.size.y) * .5 - 1)
 	var pts := PackedVector2Array()

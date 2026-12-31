@@ -12,7 +12,15 @@ const VIEW_SIZE := 2.4
 var body: ThrowBody
 var material: ShaderMaterial
 var outline: ShaderMaterial
-var wobble := true
+var wobble := true:
+	set(enabled):
+		if wobble == enabled:
+			return
+		wobble = enabled
+		if not enabled:
+			_timer = 0.0
+			_cel = 0
+			_update_ink()
 var _timer := 0.0
 var _cel := 0
 var _side := 1.0
@@ -93,7 +101,11 @@ func _process(delta: float) -> void:
 	if _timer >= 0.2:
 		_cel = (_cel + floori(_timer / 0.2)) % 3
 		_timer = fmod(_timer, 0.2)
-		material.set_shader_parameter("cel", float(_cel))
-		outline.set_shader_parameter("cel", float(_cel))
-		if not body.rolling:
-			render_target_update_mode = SubViewport.UPDATE_ONCE
+		_update_ink()
+
+
+func _update_ink() -> void:
+	material.set_shader_parameter("cel", float(_cel))
+	outline.set_shader_parameter("cel", float(_cel))
+	if not body.rolling:
+		render_target_update_mode = SubViewport.UPDATE_ONCE

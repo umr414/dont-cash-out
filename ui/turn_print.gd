@@ -18,6 +18,10 @@ var score_rect: Rect2
 var target_rect: Rect2
 var tray_rect: Rect2
 var distance_rect: Rect2
+var ticket_rect: Rect2
+var actions: Rect2
+var _hint: Rect2
+var _layout: GameLayout
 
 
 func _ready() -> void:
@@ -59,11 +63,44 @@ func _fade_stock(value: float) -> void:
 
 
 func arrange() -> void:
-	var g := size.y - 640
-	target_rect = Rect2(77, 115+g*.13,206,38+g*.027)
-	score_rect = Rect2(36, target_rect.end.y + 10 + g*.036, 288, 89+g*.103)
-	distance_rect = Rect2(89,size.y - 211,182,41)
-	tray_rect = Rect2(55,score_rect.end.y + 3,250,distance_rect.position.y-score_rect.end.y-7)
+	_layout = GameLayout.new(size)
+	var g := _layout
+	var u := g.compact
+	var center := g.second_center()
+	var w := g.width
+	var target_y := g.y(115,.13)
+	var target_height := g.y(38,.027)
+	var score_h := g.y(89,.103)
+	var gap := g.y(10,.036)
+	var action_y := g.foot(116)
+	var distance := action_y - 95*u
+	var lane := g.lane()
+	if g.wide:
+		# All interactive decisions share the right column. Keep the entire
+		# throw, including the ink shadow, within the left column.
+		var content := minf(lane.size.y, 402)
+		target_y = lane.get_center().y - content * .5
+		target_height = 35*u
+		score_h = content * .27
+		gap = 8*u
+		action_y = target_y + content - 75*u
+		distance = action_y - 78*u
+		tray_rect = Rect2(lane.position, Vector2(w, minf(lane.size.y, 342)))
+		tray_rect.position.y = lane.get_center().y - tray_rect.size.y/2
+		ticket_rect = GameLayout.contain(lane, 310.0/252)
+	else:
+		var top := g.y(221,.19)
+		var bottom := g.foot(135) - g.extra * .12
+		ticket_rect = GameLayout.contain(Rect2(g.left, top, w, bottom - top), 310.0/252)
+	actions = Rect2(g.right, action_y, w, (75 if g.wide else 90)*u)
+	target_rect = Rect2(center-103, target_y, 206, target_height)
+	var score_width := minf(w, maxf(270, w-26))
+	score_rect = Rect2(center - score_width/2, target_rect.end.y + gap, score_width, score_h)
+	distance_rect = Rect2(center-91, distance, 182, (37 if g.wide else 41)*u)
+	_hint = Rect2(g.right-3, distance_rect.end.y + 4*u, w+6, 31*u)
+	if not g.wide:
+		var tray_w := minf(300,w-38)
+		tray_rect = Rect2(center - tray_w/2, score_rect.end.y + 3*u, tray_w, distance - score_rect.end.y - 7*u)
 	queue_redraw()
 
 
@@ -77,7 +114,7 @@ func _draw() -> void:
 		_scratch()
 		return
 	Ink.panel(self, target_rect, Ink.BLUE, 7, 3.25, 0, frame)
-	Ink.words(self,target_rect,"TARGET %s" % card.target,30)
+	Ink.words(self,target_rect,"TARGET %s" % card.target,roundi(30*_layout.compact))
 	var fill := Ink.YELLOW if card.outcome == Ticket.Outcome.PERFECT else Ink.PAPER
 	Ink.panel(self,score_rect,fill,14,3.6,0,frame)
 	var live := card.outcome == Ticket.Outcome.OPEN
@@ -94,22 +131,29 @@ func _draw() -> void:
 
 
 func _scratch() -> void:
-	var g := size.y - 640
-	var top := 121 + g * .18
-	Ink.words(self,Rect2(23,top,314,34),"HOW CLOSE CAN YOU GET?",24)
-	Ink.words(self,Rect2(23,top+35,314,25),"Match the target for double points.",18,Ink.BODY)
-	Ink.words(self,Rect2(23,top+59,314,25),"Go over and you get nothing.",18,Ink.BODY)
-	var y := size.y - 127 - g * .12
-	Ink.words(self,Rect2(23,y,314,32),"Swipe or tap the silver patch.",20,Ink.BOLD)
-	var count := _stock
-	var plural := "TICKET" if count == 1 else "TICKETS"
-	Ink.words(self,Rect2(23,size.y-74,314,29),"%s %s LEFT" % [Ink.number(count),plural],18,Ink.DISPLAY,Color(0,0,0,_stock_alpha))
+	var g := _layout
+	var u := g.compact
+	var x := g.right
+	var w := g.width
+	var top := g.y(121,.18)
+	var lower := g.foot(127) - g.extra * .12
+	var stock := g.foot(74)
+	if g.wide:
+		top = g.lane().get_center().y - 103*u
+		lower = top + 133*u
+		stock = lower + 46*u
+	Ink.words(self,Rect2(x,top,w,34*u),"HOW CLOSE CAN YOU GET?",24)
+	Ink.words(self,Rect2(x,top+35*u,w,25*u),"Match the target for double points.",18,Ink.BODY)
+	Ink.words(self,Rect2(x,top+59*u,w,25*u),"Go over and you get nothing.",18,Ink.BODY)
+	Ink.words(self,Rect2(x,lower,w,32*u),"Swipe or tap the silver patch.",20,Ink.BOLD)
+	var plural := "TICKET" if _stock == 1 else "TICKETS"
+	Ink.words(self,Rect2(x,stock,w,29*u),"%s %s LEFT" % [Ink.number(_stock),plural],18,Ink.DISPLAY,Color(0,0,0,_stock_alpha))
 
 
 func _live(ink: Color) -> void:
 	Ink.panel(self,distance_rect,Ink.PAPER,10,3.2,0,frame)
-	Ink.words(self,distance_rect,"%d TO GO" % card.gap(),30,Ink.DISPLAY,ink)
-	_rays(distance_rect.get_center(),109,.77)
+	Ink.words(self,distance_rect,"%d TO GO" % card.gap(),roundi(30*_layout.compact),Ink.DISPLAY,ink)
+	_rays(distance_rect.get_center(),104,.69)
 	var hint := "Hold or tap to keep it spinning."
 	if not ledger.motion:
 		hint = "Tap ROLL or the die."
@@ -119,7 +163,7 @@ func _live(ink: Color) -> void:
 	elif gap < 6:
 		var loss := "6 busts." if gap == 5 else "%d–6 bust." % (gap+1)
 		hint = "Hit %d for %d pts.  %s" % [gap,card.target*2,loss]
-	Ink.words(self,Rect2(21,size.y-164,318,32),hint,18,Ink.BOLD,ink)
+	Ink.words(self,_hint,hint,18,Ink.BOLD,ink)
 
 
 func _result() -> void:
@@ -133,20 +177,20 @@ func _result() -> void:
 		Ticket.Outcome.BUST:
 			art = BUST
 			copy = "0 POINTS"
-	var w := minf(304,tray_rect.size.y * 1.74)
+	var w := minf(_layout.width-5,tray_rect.size.y * 1.70)
 	var dims := Vector2(w,w*180/308)
 	var loc := tray_rect.get_center()
 	if card.outcome == Ticket.Outcome.PERFECT:
 		dims *= minf(1.0, (tray_rect.size.y - 31) / dims.y)
 		loc.y += clampf((49 - tray_rect.size.y + dims.y) / 2, 0.0, 9.0)
-		_fan(Vector2(180, loc.y - dims.y * .395), -PI/2, .89)
+		_fan(Vector2(loc.x, loc.y - dims.y * .395), -PI/2, .89)
 	Ink.cel(self,art,Rect2(loc - dims/2,dims),frame)
-	Ink.words(self,Rect2(26,distance_rect.position.y-4,308,52),copy,40)
+	Ink.words(self,Rect2(_layout.right, distance_rect.position.y-4, _layout.width, distance_rect.size.y+4),copy,roundi(38*_layout.compact))
 	var n := ledger.tickets
 	var next := "1 TICKET LEFT" if n == 1 else "%s TICKETS LEFT" % Ink.number(n)
 	if n == 0:
 		next = "Out of tickets"
-	Ink.words(self,Rect2(22,size.y-161,316,30),next,18,Ink.BOLD)
+	Ink.words(self,_hint,next,18,Ink.BOLD)
 
 
 func _rays(center: Vector2, x: float, scale_factor := 1.0) -> void:

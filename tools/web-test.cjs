@@ -15,6 +15,8 @@ const proof=path.join(base,offline?'review-offline':url.includes('github.io')?'r
 const key='dont-cash-out.wallet.v1'
 const issues=[]
 const phone={viewport:{width:360,height:800},deviceScaleFactor:2,isMobile:true,hasTouch:true}
+// The settings paper keeps its own coordinates when the game behind it zooms.
+const panel={effects:260,music:330,size:400,wobble:458,halftone:513,motion:568,actions:632,confirm:616}
 let browser, page, cdp
 const wait = ms=>page.waitForTimeout(ms)
 const tap = async (x,y,ms=540)=>{await page.touchscreen.tap(x,y);await wait(ms)}
@@ -54,7 +56,14 @@ async function picture(label) {
     for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++) if(pixel(i,j)===ink)total++
     return total
   }
-  return {pixel,count}
+  // A common blank strip across title, settings and ticket. The print
+  // should stay registered across transitions, even as the ink wobbles.
+  const paper=Buffer.concat(Array.from({length:9},(_,row)=>{
+    const start=3*((279+row)*info.width+95)
+    return data.subarray(start,start+160*3)
+  }))
+  const blues=paper.filter((_,i)=>i%3===2)
+  return {pixel,count,paper,paperRange:Math.max(...blues)-Math.min(...blues)}
 }
 const contact=async(type,x,y)=>{
   const ended=type==='touchEnd' || type==='touchCancel'
@@ -79,6 +88,20 @@ async function touchRub(){
 
 async function firstRun(){
   await open()
+  const intro=await picture('auto-guide')
+  assert(intro.count(69,170,219,68,'red')>2500,'Fresh save did not open the guide')
+  await tap(102,588)
+  await picture('practice-scratch')
+  await tap(183,400,1410)
+  await picture('practice-roll')
+  await tap(108,581,1350)
+  await picture('practice-choice')
+  await tap(108,581,1400)
+  const example=await picture('practice-exact')
+  assert(example.count(56,230,238,124,'red')>2500,'No sample exact hit')
+  await tap(181,575)
+  const freshStart=await save()
+  assert.deepEqual([freshStart.tickets,freshStart.points,freshStart.perfects,freshStart.seen_help],[3,0,0,true])
   const home=await picture('title')
   assert(home.count(31,90,295,140,'red')>8200,'Missing title plate')
   assert(home.count(76,297,200,190,'yellow')>6800,'Missing die illustration')
@@ -90,13 +113,29 @@ async function firstRun(){
   assert.equal((await save()).sound,true)
   await tap(316,44)
   await picture('guide')
-  await tap(113,575)
+  await tap(99,590)
+  await tap(277,190)
+  assert.deepEqual(await save(),freshStart,'Skipping a practice ticket changed the wallet')
+  await tap(271,53)
+  const printed=await picture('settings')
+  assert(printed.paperRange>=6 && freshStart.halftone,'Missing color print')
+  assert(printed.paper.equals(home.paper),'Print moved when opening settings')
+  await tap(265,panel.wobble)
+  const inkOff=await save()
+  assert(!inkOff.wobble && inkOff.motion,'Wobble should be independent of roll motion')
+  await tap(265,panel.halftone)
+  const flat=await picture('settings-flat')
+  assert(!(await save()).halftone && flat.paperRange<=1,'Halftone did not turn off')
+  await tap(265,panel.halftone)
+  await tap(265,panel.motion)
   assert.equal((await save()).motion,false)
-  await tap(113,575)
-  assert.equal((await save()).motion,true)
-  await tap(243,573)
+  await tap(265,panel.motion)
+  await tap(265,panel.wobble)
+  await tap(270,panel.actions)
+  assert.deepEqual(await save(),freshStart,'Opening settings changed the wallet')
   await tap(180,661)
   const ticket=await picture('scratch')
+  assert(ticket.paper.equals(home.paper),'Print moved after returning to the game')
   assert(ticket.count(75,377,212,103,'silver')>10000,'Missing coating')
   assert.equal((await save()).tickets,3)
   await tap(91,520,120)
@@ -145,6 +184,7 @@ async function firstRun(){
   await tap(182,422,1450)
   assert.equal((await save()).card.rolls,1,'A tap on the die must roll it')
   console.log('First run, controls, single-ticket lock and interrupted roll passed')
+  return home.paper
 }
 
 async function highTarget(){
@@ -257,6 +297,9 @@ async function shop(){
   const consumed=await save()
   assert.equal(consumed.tickets,0)
   await open()
+  // The page was replaced while a finger was down. Release the same CDP
+  // contact so Chromium delivers subsequent drags to the new document.
+  await contact('touchEnd')
   assert.deepEqual(await save(),consumed,'Interrupted scratch lost its target')
   await tap(34,64)
   await tap(82,743)
@@ -302,6 +345,87 @@ async function states() {
   console.log('Exact, bust, small/tall portrait layouts and damaged-save recovery passed')
 }
 
+async function preferences(originalPaper){
+  await fixture({card:card(25,11,5,3),tickets:7,points:42,earned:452,bucks:800,peak:1100,
+    busts:2,perfects:6,cashouts:18,best:46,gui_size:100,effects:80,music:32,sound:true,motion:true,wobble:true})
+  const original=await save()
+  await tap(272,62)
+  await contact('touchStart',255,panel.effects)
+  for(const x of [212,158,117,45]) await contact('touchMove',x,panel.effects)
+  await contact('touchEnd')
+  assert.equal((await save()).effects,0,'Touch drag did not mute effects')
+  await page.mouse.move(135,panel.music)
+  await page.mouse.down()
+  await page.mouse.move(311,panel.music,{steps:9})
+  await page.mouse.up()
+  await wait(140)
+  assert.equal((await save()).music,100,'Mouse drag did not raise music')
+  await page.keyboard.press('Home')
+  await wait(150)
+  assert.equal((await save()).music,0)
+  await tap(307,panel.size)
+  await tap(263,panel.wobble)
+  const edited=await save()
+  assert.equal(edited.gui_size,115)
+  assert.deepEqual(edited.card,original.card)
+  const zoomed=await picture('settings-max')
+  assert(zoomed.paper.equals(originalPaper),'Interface size changed the print spacing')
+  await page.setViewportSize({width:812,height:375})
+  await wait(490)
+  await picture('wide-settings')
+  await page.keyboard.press('Escape')
+  await wait(400)
+  const spread=await picture('wide-die')
+  assert(spread.count(65,90,282,250,'yellow')>12000,'Die missing from left column')
+  assert(spread.count(430,283,165,71,'red')>2000,'No Roll in right column')
+  await page.setViewportSize({width:360,height:800})
+  await open()
+  assert.deepEqual(await save(),edited,'Lost settings on reload')
+  const frozen=await picture('wobble-off')
+  assert(frozen.count(48,325,260,238,'yellow')>9500,'Existing run did not resume')
+  await wait(330)
+  const still=await page.screenshot({scale:'css'})
+  assert(still.equals(await fs.readFile(path.join(proof,'wobble-off.png'))),'Wobble off left moving ink')
+
+  // An in-progress game must survive both a practice throw and a pretend payout.
+  await tap(319,60)
+  await tap(103,587)
+  await tap(181,410,1400)
+  await tap(108,584,1420)
+  await tap(254,582)
+  const practice=await picture('practice-cashed')
+  assert(practice.count(56,230,238,124,'blue')>6000,'No sample cash out')
+  await tap(180,576)
+  assert.deepEqual(await save(),edited,'Practice changed a real ticket or wallet')
+
+  await tap(264,54)
+  await tap(48,panel.size)
+  await tap(265,panel.halftone)
+  assert.equal((await save()).gui_size,80)
+  await tap(111,panel.actions)
+  await picture('ask-reset')
+  const before=await save()
+  await tap(103,panel.confirm)
+  assert.deepEqual(await save(),before,'Cancel cleared progress')
+  await tap(111,panel.actions)
+  await tap(247,panel.confirm,1030)
+  const reset=await save()
+  assert.deepEqual([reset.points,reset.bucks,reset.tickets,reset.earned,reset.best,reset.peak,
+    reset.perfects,reset.busts,reset.cashouts,reset.card],[0,0,3,0,0,0,0,0,0,{}])
+  assert(!reset.seen_help && !reset.wobble && !reset.halftone && reset.motion && reset.gui_size===80)
+  assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k+'.previous')),key),reset,'Old wallet left in backup')
+  const help=await picture('reset-guide')
+  assert(help.count(69,170,219,68,'red')>2500,'Reset did not show guide')
+  await tap(241,585)
+  await open()
+  const title=await picture('size-min')
+  assert(title.count(22,610,300,80,'red')>5500,'Intro reopened after dismissal')
+  assert.equal((await save()).seen_help,true)
+  assert.equal((await save()).halftone,false)
+  assert(await page.locator('#paper').evaluate(n=>n.style.display==='none'),'Loader ignored flat colors')
+  console.log('Print registration, flat colors, sliders, reflow, keyboard, persistence, reset and intro passed')
+}
+
 async function run(){
   await fs.mkdir(proof,{recursive:true})
   browser=await chromium.launch({channel:'chromium',headless:true,args:['--enable-gpu','--enable-unsafe-swiftshader']})
@@ -309,12 +433,13 @@ async function run(){
   cdp=await page.context().newCDPSession(page)
   page.on('pageerror',e=>issues.push(e.message.slice(0,230)))
   page.on('console',m=>{if(m.type()==='error')issues.push(m.text().slice(0,230))})
-  await firstRun()
+  const originalPaper=await firstRun()
   await highTarget()
   if(!offline) {
     await shop()
     await states()
   }
+  await preferences(originalPaper)
   assert.deepEqual(issues,[],'Browser errors: '+issues.join('\n'))
   console.log('Passed:',url)
 }

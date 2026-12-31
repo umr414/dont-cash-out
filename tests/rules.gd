@@ -16,6 +16,7 @@ func _initialize() -> void:
 	test_cards()
 	test_shop()
 	test_saves()
+	test_preferences()
 	print("%d rule checks, %d failures" % [cases, failed])
 	quit(int(failed > 0))
 
@@ -114,6 +115,60 @@ func test_saves() -> void:
 	snapshot = l.snapshot()
 	snapshot.card.last = 3.5
 	check(Ledger.restore(snapshot) == null, "Reject fractional face")
+	for suffix in ["", ".previous"]:
+		if FileAccess.file_exists(store.path + suffix):
+			DirAccess.remove_absolute(store.path + suffix)
+
+
+func test_preferences() -> void:
+	var store := WalletStore.new("user://test-preferences-%d.json" % Time.get_ticks_usec())
+	var l := store.open()
+	check(not l.seen_help and l.music > 0, "Fresh save shows the guide and has music")
+	check(l.halftone, "Fresh saves use full-color halftones")
+	l.finish_intro()
+	l.earned = 300
+	l.best = 20
+	l.bucks = 113
+	l.peak = 1200
+	l.points = 32
+	l.cashouts = 16
+	l.perfects = 3
+	l.busts = 9
+	l.scratch()
+	l.set_level("effects",55)
+	l.set_level("music",13)
+	l.set_level("gui_size",110)
+	l.toggle_wobble()
+	l.toggle_halftone()
+	var saved := store.open()
+	check(saved.snapshot() == l.snapshot(), "Preferences and active ticket survive reload")
+	check(saved.motion and not saved.ink_moves(), "The die still rolls when outlines are still")
+	var legacy := saved.snapshot()
+	for name in ["gui_size","music","effects","wobble","seen_help","halftone"]:
+		legacy.erase(name)
+	legacy.motion = false
+	legacy.sound = false
+	var old := Ledger.restore(legacy)
+	check(old.halftone, "Existing saves get color printing by default")
+	check(old.playing() and old.seen_help and not old.sound and not old.wobble, "Preserve v1 preferences")
+	check(old.earned == 300 and old.peak == 1200 and old.gui_size == 100, "Preserve v1 balances")
+	var bad := saved.snapshot()
+	bad.effects = 700
+	bad.music = -3
+	bad.gui_size = "large"
+	var fixed := Ledger.restore(bad)
+	check(fixed.playing() and fixed.gui_size == 100 and fixed.effects == 100 and fixed.music == 0, "Validate preferences independently")
+	l.reset_progress()
+	var reset := store.open()
+	check(not reset.card and reset.earned == 0 and reset.points == 0 and reset.bucks == 0, "Clear wallet and active ticket")
+	check(reset.rounds() == 0 and reset.peak == 0 and reset.best == 0 and reset.tickets == 3, "Clear stats and restore three tickets")
+	check(reset.gui_size == 110 and reset.music == 13 and reset.effects == 55 and not reset.wobble, "Retain preferences on reset")
+	check(not reset.halftone and not saved.halftone, "Keep flat colors after reloading or resetting")
+	check(not reset.seen_help, "Reset shows tutorial")
+	var damage := FileAccess.open(store.path, FileAccess.WRITE)
+	damage.store_string("{}")
+	damage.close()
+	check(store.open().snapshot() == reset.snapshot(), "Fallback after reset must never restore deleted progress")
 	for suffix in ["", ".previous"]:
 		if FileAccess.file_exists(store.path + suffix):
 			DirAccess.remove_absolute(store.path + suffix)

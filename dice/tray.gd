@@ -78,6 +78,11 @@ func _gui_input(event: InputEvent) -> void:
 		_keyboard = true
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_FOCUS_ENTER:
+		_keyboard = not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
 static func fit(box: Vector2, elevation: float) -> Rect2:
 	# Pull back slightly as the body rises to keep the rotating corners in frame.
 	var flight := smoothstep(.5, .95, elevation)

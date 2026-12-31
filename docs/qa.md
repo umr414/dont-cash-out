@@ -4,7 +4,13 @@ Run the tests in a disposable context. Never modify a player's save.
 
 | Area | Exercise | Inspect |
 | --- | --- | --- |
-| First visit | Load with no save. Check sound twice, help, motion twice, back, shop and inventory. | Clear hierarchy, visible title, first tap, paper frame, no duplicate panels. |
+| First visit | Load a fresh save, dismiss How to Play, reload, then reopen with ?. | One automatic guide on a new save. Existing players resume directly. |
+| Practice | Scratch, roll and take 5. Repeat and roll a 3 for 16. Skip at each stage. | The actual wallet, active ticket and records stay unchanged. |
+| Settings | Open the gear on each page, drag all three sliders, use arrow keys and reload. | Values preview immediately and persist. The panel stays under the pointer during zoom. |
+| Audio | Compare the title and both dialogs. Mute by channel and by speaker. | Music softens smoothly under dialogs. Effects stay clear. Closing restores the level. |
+| Motion | Toggle ink and roll separately. Compare still images over multiple animation frames. | Wobble off freezes all line work. Roll animation can still run. |
+| Color halftone | Compare the same patch of ivory on the title, scratch screen and settings at 100% and 115%. Switch off the effect and reload. | Dot positions match pixel for pixel. The disabled setting gives a solid paper color and persists on the loading screen. |
+| Reset | Cancel, then confirm during a run. Corrupt the new primary save. | Cancel keeps the wallet. A reset keeps preferences and starts with three tickets, a new guide and an empty history in both slots. |
 | Ticket | Tap Play. Press and slowly swipe the grey patch. Repeat with one tap. | One ticket spent on contact, visible cut, new target, no second card until the run ends. |
 | Die | Tap Roll, tap the die, flick up, hold, tap rapidly, release, reload mid-air. | Spin starts on press. The old total stays visible while spinning. One throw adds one face. Shadow and all three ink frames fit. |
 | Landing | Press again as the face becomes readable and hold through the bounce. Tap again after landing. | Late input cannot restart or queue a throw. A new press works during the score fade. |
@@ -24,8 +30,9 @@ With Godot 4.8, use `./tools/web.ps1 -Godot 'path/to/godot'`. The build fails on
 - `tests/rules.gd` runs 5,000 seeded tickets and checks all 1,950 possible combinations of a target, a lower total and a die face. It also exercises interrupted saves, invalid records, last-good fallback, trading and the milestone.
 - `tests/dice.gd` starts from each face and throws to each face in both directions for taps, holds and bursts. It checks the first 33 ms, tries to interrupt every readable frame, counts impacts and landings, measures the physical orientation before any corrective pose and checks the projection against the tray.
 - `tests/roll_input.gd` checks overlapping score fades, alternating between the button and the die, and losing focus mid-throw. It runs with motion on and off against an isolated wallet.
+- `tests/layout.gd` resizes the real controls through 20 viewport sizes and five interface scales. It checks bounds, overlap, scratch alignment, die input, controls and dialog fit with simulated safe margins.
 - `tools/web-test.cjs` drives Chromium at phone size. It uses real input and records screenshots in `builds/review/`. The suite also seeds disposable browser saves to reproduce rare boundary states independently of luck.
-- The artwork is reproducible with `npm run art` in `tools/`. A fresh rebuild of the 25 printed PNGs matched the checked-in files.
+- The artwork is reproducible with `npm run art` in `tools/`. A fresh rebuild of the 28 printed PNGs matched the checked-in files.
 
 After installing the tools as described in the README, run the following from the project root. For the first command, serve the Web export at port 8759.
 
@@ -47,5 +54,15 @@ Visual review included 320 × 568, 360 × 800, 390 × 932, desktop and a landsca
 All 216 tap, hold and repeated-tap throws landed on the chosen face. The 60 Hz run measured 32 degrees of rotation by the second physics step. All 4,658 attempted boosts in the last eighth of the turn and the bounce were ignored. The 260 input checks passed with both motion settings.
 
 Frame review covered a tap, a held release and a burst. The cutoff preceded the final face settling in each case. Chromium tests included holding through the landing, cancelling a touch, rotating the phone layout and releasing a hold on a target of 1. A keyboard check moved focus from Roll to Cash Out while Space was held. The die landed once and releasing Space did not cash out.
+
+## Responsive layout, settings and practice
+
+A clean source export passed 86,490 rule checks, 216 throws, 260 input checks and 10,500 geometry checks. The layout suite spans 240 × 320 to 3840 × 1080, including nearly square windows and all five sampled interface sizes from 80% to 115%.
+
+Chromium playthroughs covered a fresh wallet, skipping practice, exact and cash-out examples, an active ticket underneath the tutorial, slider drags, keyboard adjustment, rotation, cancel and confirm. A pixel comparison checked that the idle die and page stopped moving with wobble off. Additional visual checks covered a simulated cutout and bottom inset, disabled storage and audio, and the reduced-motion preference.
+
+Tests use isolated saves. The reset test verifies the backup as well as the current wallet. The game must still start with three tickets and retain preferences if the primary record is damaged immediately after resetting.
+
+The audio check sampled the active Web Audio output across both overlays, a loop boundary, mute and unmute. Both overlays lowered the level and reduced the high frequencies. The Windows WebKit test checks the displayed pixels after rotation as well as the WebGL framebuffer. A fallback presents the live image on a 2D canvas after the first backing-size change on that port.
 
 Browser testing used emulation on a desktop. Physical Android performance, touch ergonomics on hardware and system back navigation still need verification after approval for native packaging.

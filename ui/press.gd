@@ -42,6 +42,10 @@ func _notification(what: int) -> void:
 		_keyboard = not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
+func keyboard_focus() -> bool:
+	return has_focus() and _keyboard
+
+
 func _animate(pressed_amount := 0.0) -> void:
 	if _move and _move.is_valid():
 		_move.kill()
@@ -55,6 +59,9 @@ func _animate(pressed_amount := 0.0) -> void:
 
 
 func label(text: String, subtitle := "", with_icon := "", tween := false) -> void:
+	# Announce the new action immediately. A delayed ink swap must not
+	# overwrite a more descriptive name supplied by a switch or icon.
+	accessibility_name = (text + " " + subtitle).strip_edges()
 	if _swap and _swap.is_valid():
 		_swap.kill()
 	if title == text and sub == subtitle and badge == with_icon:
@@ -74,7 +81,6 @@ func _label(text: String, subtitle: String, with_icon: String) -> void:
 	title = text
 	sub = subtitle
 	badge = with_icon
-	accessibility_name = (text + " " + sub).strip_edges()
 	queue_redraw()
 
 
@@ -91,7 +97,7 @@ func enable(enabled: bool) -> void:
 
 func _draw() -> void:
 	var surface := Rect2(0, 0, size.x, size.y - 5)
-	var focus := has_focus() and _keyboard
+	var focus := keyboard_focus()
 	var depth := 0.0 if disabled else _depth
 	surface.position.y = 4.5 * depth
 	var center := surface.get_center()
@@ -123,7 +129,8 @@ func _draw() -> void:
 	if stacked:
 		var lines := title.split(" ",false,1)
 		for i in lines.size():
-			Ink.words(self, Rect2(-width/2, -34+34*i, width, 34), lines[i], point_size, Ink.DISPLAY, label_ink)
+			var step := minf(34.0, surface.size.y * .415)
+			Ink.words(self, Rect2(-width/2, -step+step*i, width, step), lines[i], point_size, Ink.DISPLAY, label_ink)
 	elif sub.is_empty():
 		Ink.words(self, Rect2(-width/2 + shift, -24, width, 48), title, point_size, Ink.DISPLAY, label_ink)
 	else:

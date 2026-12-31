@@ -5,6 +5,7 @@ extends Node
 
 const RATE := 22050
 var players: Dictionary[String, AudioStreamPlayer] = {}
+var _level := 1.0
 
 
 static func available() -> bool:
@@ -66,5 +67,13 @@ func _sound(key: String, hits: Array) -> void:
 
 
 func play(key: String) -> void:
-	if players.has(key):
+	if _level > 0.0 and players.has(key):
 		players[key].play()
+
+
+func set_level(amount: float) -> void:
+	_level = clampf(amount, 0, 1)
+	for player in players.values():
+		player.volume_db = -5.0 + linear_to_db(maxf(.0001, _level))
+		if _level == 0.0:
+			player.stop()

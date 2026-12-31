@@ -27,6 +27,13 @@ var _length := 0.0
 var _brush_sound_at := 0
 
 
+func fit(area: Rect2) -> void:
+	# Keep the art, mask and pointer in one shared local coordinate system.
+	size = Vector2(310, 252)
+	scale = Vector2.ONE * minf(area.size.x / size.x, area.size.y / size.y)
+	position = area.get_center() - size * scale * .5
+
+
 func _ready() -> void:
 	accessibility_name = "Scratch to reveal your target"
 	focus_mode = Control.FOCUS_ALL

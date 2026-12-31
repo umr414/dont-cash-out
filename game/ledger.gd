@@ -4,11 +4,15 @@ extends RefCounted
 ## Each accepted action commits once, before its visual feedback starts.
 
 signal changed(record: Dictionary)
+signal preferences_changed
+signal progress_cleared
 
 const PRICE := 10
 const RATE := 2
 const MILESTONE := 1000
 const START := 3
+const MIN_SCALE := 80
+const MAX_SCALE := 115
 
 var points := 0
 var bucks := 0
@@ -22,6 +26,12 @@ var busts := 0
 var cashouts := 0
 var sound := true
 var motion := true
+var wobble := true
+var halftone := true
+var effects := 80
+var music := 32
+var gui_size := 100
+var seen_help := false
 var rng := RandomNumberGenerator.new()
 
 
@@ -123,11 +133,62 @@ func free_ticket() -> bool:
 
 func toggle_sound() -> void:
 	sound = not sound
+	preferences_changed.emit()
 	changed.emit(snapshot())
 
 
 func toggle_motion() -> void:
 	motion = not motion
+	preferences_changed.emit()
+	changed.emit(snapshot())
+
+
+func toggle_wobble() -> void:
+	wobble = not wobble
+	preferences_changed.emit()
+	changed.emit(snapshot())
+
+
+func toggle_halftone() -> void:
+	halftone = not halftone
+	preferences_changed.emit()
+	changed.emit(snapshot())
+
+
+func ink_moves() -> bool:
+	return wobble
+
+
+func finish_intro() -> void:
+	if not seen_help:
+		seen_help = true
+		changed.emit(snapshot())
+
+
+func set_level(key: StringName, value: int, save := true) -> void:
+	match key:
+		&"effects": effects = clampi(value, 0, 100)
+		&"music": music = clampi(value, 0, 100)
+		&"gui_size": gui_size = clampi(value, MIN_SCALE, MAX_SCALE)
+		_: return
+	preferences_changed.emit()
+	if save:
+		changed.emit(snapshot())
+
+
+func reset_progress() -> void:
+	card = null
+	seen_help = false
+	points = 0
+	bucks = 0
+	tickets = START
+	earned = 0
+	peak = 0
+	best = 0
+	perfects = 0
+	busts = 0
+	cashouts = 0
+	progress_cleared.emit()
 	changed.emit(snapshot())
 
 
@@ -135,6 +196,8 @@ func snapshot() -> Dictionary:
 	return {
 		"v": 1, "points": points, "bucks": bucks, "tickets": tickets,
 		"card": card.snapshot() if card else {}, "sound": sound, "motion": motion,
+		"effects": effects, "music": music, "gui_size": gui_size, "wobble": wobble,
+		"seen_help": seen_help, "halftone": halftone,
 		"earned": earned, "peak": peak, "best": best,
 		"perfects": perfects, "busts": busts, "cashouts": cashouts
 	}
@@ -155,6 +218,16 @@ static func restore(data: Dictionary) -> Ledger:
 		ledger.sound = data.sound
 	if data.get("motion") is bool:
 		ledger.motion = data.motion
+	ledger.wobble = data.wobble if data.get("wobble") is bool else ledger.motion
+	if data.get("halftone") is bool:
+		ledger.halftone = data.halftone
+	# Existing v1 players have already played and shouldn't lose their place.
+	ledger.seen_help = data.seen_help if data.get("seen_help") is bool else true
+	# New preferences are optional in v1. A bad slider value must never cost a ticket.
+	for setting in [&"effects", &"music", &"gui_size"]:
+		var level = data.get(setting)
+		if (level is int or level is float) and is_finite(level):
+			ledger.set_level(setting, roundi(level), false)
 	if not data.card.is_empty():
 		ledger.card = Ticket.restore(data.card)
 		if not ledger.card:

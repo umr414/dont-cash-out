@@ -9,6 +9,9 @@ var _feedback := ""
 var _opacity := 1.0
 var _notice: Tween
 var _celebrate := false
+var _exchange: Rect2
+var _drawing: Rect2
+var _price: Rect2
 
 
 func build() -> void:
@@ -26,12 +29,33 @@ func build() -> void:
 
 func layout() -> void:
 	header_layout()
-	place(wallet, Rect2(LEFT, 102 + gap() * .14, WIDTH, 86))
-	place(buttons.Trade, Rect2(LEFT, 228 + gap() * .23, WIDTH, 64))
-	place(buttons.One, Rect2(LEFT, size.y - 177, 150, 72))
-	place(buttons.Five, Rect2(187, size.y - 177, 150, 72))
-	place(buttons.Free, Rect2(LEFT, size.y - 177, WIDTH, 72))
-	place(buttons.Play, Rect2(LEFT, size.y - 90, WIDTH, 65))
+	var u := grid.compact
+	var x := grid.left
+	var right := grid.right
+	var w := grid.width
+	var balances := grid.y(102, .14)
+	var rate := grid.y(192, .22)
+	var trade := grid.y(228, .23)
+	var paint := trade + 72 * u
+	var buy := grid.foot(177)
+	if grid.wide:
+		var lane := grid.lane()
+		var center := lane.get_center().y
+		balances = center - 102*u
+		rate = center - 5*u
+		trade = center + 36*u
+		var content_height := minf(lane.size.y, 376)
+		paint = center - content_height / 2
+		buy = center + content_height / 2 - 152*u
+	place(wallet, Rect2(x, balances, w, 86*u))
+	_exchange = Rect2(x, rate, w, 31*u)
+	place(buttons.Trade, Rect2(x, trade, w, 64*u))
+	_price = Rect2(right, buy - 42*u, w, 30*u)
+	_drawing = Rect2(right + 12, paint, w - 24, _price.position.y - paint - 6*u)
+	place(buttons.One, Rect2(right, buy, (w-14)/2, 72*u))
+	place(buttons.Five, Rect2(right+(w+14)/2, buy, (w-14)/2, 72*u))
+	place(buttons.Free, Rect2(right, buy, w, 72*u))
+	place(buttons.Play, Rect2(right, buy + 87*u, w, 65*u))
 
 
 func _default_feedback() -> String:
@@ -111,16 +135,13 @@ func _fade(alpha: float) -> void:
 
 func _draw() -> void:
 	heading()
-	Ink.words(self,Rect2(LEFT,192+gap()*.22,WIDTH,31),"1 POINT  =  %d BUCKS" % Ledger.RATE,20)
-	var center_y := 359 + gap() * .59
-	var height := 94 + gap() * .21
+	Ink.words(self,_exchange,"1 POINT  =  %d BUCKS" % Ledger.RATE,20)
 	var scale_factor := 1.0 + (1.0 - _opacity) * .08 if ledger.motion else 1.0
 	var ink := Ink.BLACK
 	ink.a = _opacity
 	var illustration := GRAND if _celebrate else STACK
-	var w := height * (1.71 if _celebrate else 1.96)
 	var cell := illustration.get_size()/Vector2(3,1)
-	var bounds := Vector2(w,height) * scale_factor
-	draw_texture_rect_region(illustration, Rect2(Vector2(180,center_y) - bounds/2, bounds),
+	var bounds := GameLayout.contain(_drawing, cell.x / cell.y).size * scale_factor
+	draw_texture_rect_region(illustration, Rect2(_drawing.get_center() - bounds/2, bounds),
 		Rect2(Vector2(frame * cell.x,0), cell).grow(-1), Color(1,1,1,_opacity if _celebrate else 1.0))
-	Ink.words(self, Rect2(LEFT, size.y - 219, WIDTH, 30), _feedback, 20, Ink.DISPLAY, ink)
+	Ink.words(self, _price, _feedback, 20, Ink.DISPLAY, ink)

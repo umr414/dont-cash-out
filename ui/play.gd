@@ -19,7 +19,7 @@ func build() -> void:
 	body.add_child(tray)
 	tray.landed.connect(_land)
 	tray.impact.connect(func(): cue.emit("land"))
-	header(LOGO,true)
+	header(LOGO)
 	var roll := button("Roll","ROLL",Ink.RED,44,Callable())
 	roll.instant_down = true
 	for control: BaseButton in [roll, tray]:
@@ -40,13 +40,17 @@ func layout() -> void:
 	header_layout()
 	place(body,Rect2(Vector2.ZERO,size))
 	place(print_layer,Rect2(Vector2.ZERO,size))
+	print_layer.arrange()
 	place(tray,print_layer.tray_rect)
 	if patch:
-		place(patch,Rect2(25,232 + gap()*.48,310,252))
-	var y := size.y - 116
-	place(buttons.Roll,Rect2(LEFT,y,151,90))
-	place(buttons.Bank,Rect2(186,y,151,90))
-	place(buttons.Next,Rect2(LEFT,y,WIDTH,90))
+		patch.fit(print_layer.ticket_rect)
+	var row := print_layer.actions
+	var w := (row.size.x - 12) * .5
+	place(buttons.Roll,Rect2(row.position, Vector2(w, row.size.y)))
+	place(buttons.Bank,Rect2(row.end.x-w, row.position.y, w, row.size.y))
+	place(buttons.Next,row)
+	buttons.Bank.point_size = mini(39, floori(row.size.y*.51))
+	tray.queue_redraw()
 
 
 func step() -> void:
@@ -56,7 +60,7 @@ func step() -> void:
 		patch.motion = ledger.motion
 		patch.frame = frame
 		patch.queue_redraw()
-	tray.stage.wobble = ledger.motion and tray.visible
+	tray.stage.wobble = ledger.ink_moves() and tray.visible
 
 
 func _draw() -> void:
@@ -73,7 +77,7 @@ func _setup(where: View) -> void:
 	buttons.Roll.visible = live
 	buttons.Bank.visible = live
 	tray.visible = live
-	tray.stage.wobble = ledger.motion and live
+	tray.stage.wobble = ledger.ink_moves() and live
 	buttons.Next.visible = where == View.RESULT
 	match where:
 		View.SCRATCH:
@@ -84,7 +88,7 @@ func _setup(where: View) -> void:
 			patch.opened.connect(_uncover)
 			body.add_child(patch)
 		View.ROLL:
-			tray.rest(ledger.card.last if ledger.card.last else 1,ledger.motion)
+			tray.rest(ledger.card.last if ledger.card.last else 1,ledger.ink_moves())
 			buttons.Bank.enable(ledger.card.can_cash_out())
 		View.RESULT:
 			buttons.Next.label("NEXT TICKET" if ledger.tickets > 0 else "GO TO SHOP")
@@ -116,7 +120,7 @@ func _switch(where: View) -> void:
 
 
 func _activate() -> void:
-	if locked or _modal or view != View.SCRATCH or not ledger.scratch():
+	if locked or view != View.SCRATCH or not ledger.scratch():
 		return
 	locked = true
 	patch.target = ledger.card.target
@@ -135,7 +139,7 @@ func _notification(what: int) -> void:
 
 
 func _down() -> void:
-	if _modal or view != View.ROLL:
+	if view != View.ROLL:
 		return
 	if _rolling:
 		tray.boost()
@@ -181,9 +185,6 @@ func _next() -> void:
 
 
 func back() -> void:
-	if _modal:
-		super.back()
-		return
 	if view == View.RESULT:
 		ledger.dismiss_result()
 	go("home")

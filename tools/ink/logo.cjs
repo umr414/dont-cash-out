@@ -34,7 +34,7 @@ function banner(text,y,w,h,cel) {
 async function build() {
   await plate('art/icons/wordmark.png',320,152,logo(0),960)
   await strip('logo',320,152,960,logo)
-  for(const [key,text,w,h] of [['shop','SHOP',133,42],['inventory','INVENTORY',184,31],['rules','HOW TO PLAY',187,29]])
+  for(const [key,text,w,h] of [['shop','SHOP',133,42],['inventory','INVENTORY',184,31],['rules','HOW TO PLAY',187,29],['settings','SETTINGS',175,34]])
     await strip(key,260,98,780,i=>banner(text,47-h/2,w,h,i))
 }
 module.exports={build,logo}

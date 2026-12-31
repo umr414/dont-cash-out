@@ -13,21 +13,33 @@
 
 ## Play
 
+On your first visit, **How to Play** opens automatically. **Try It** gives you a free practice ticket. **Got It** skips straight to the title. Use **?** on any screen to practice again, even during a run. Practice never spends tickets or changes your records.
+
 1. Scratch or tap the foil to reveal a number from 1 through 25. Your first touch spends one ticket and locks that target.
 2. Tap **Roll**. Hold or tap again while the die spins to keep it moving. Once the top face starts to settle, that throw is locked. It adds one number to your total.
 3. **Cash Out** banks your current total as points. Match the target exactly for twice its value. Go over and this ticket pays zero.
 4. In the **Shop**, trade all banked points for 2 bucks each. A ticket costs 10 bucks. Your first three are free.
 5. Track your balance and records in **Inventory**. Reaching 1,000 bucks marks the achievement permanently. You can keep playing.
 
-Tap the die or flick it up to throw. The speaker controls sound. The question mark opens the rules and motion switch. If you run out of tickets and cannot afford another after exchanging your points, the shop gives you one free replacement.
+Tap the die or flick it up to throw. If you run out of tickets and cannot afford another after exchanging your points, the shop gives you one free replacement.
 
 Bucks are fictional. There are no payments, ads or prizes. The wallet and current run are saved locally in this browser or on this device. Clearing site data removes browser saves.
+
+## Settings
+
+Use the **gear** beside **?**. The game previews your changes as you drag.
+
+- Adjust **Sound effects** and **Music** separately. The speaker on the title screen mutes both. The original music loop starts quietly after the browser allows audio and softens under Help and Settings.
+- Set **Interface size** from 80% to 115%. The game fits the screen and switches to two columns in landscape. The settings panel stays in place while you adjust the size.
+- **Color halftone** adds a four-color print texture to the paper, artwork, buttons and die. Switch it off for the original flat fills.
+- Turn off **Line wobble** to keep the ink still. **Roll animation** controls the spinning die independently.
+- **Reset Progress** asks for confirmation. It clears the current ticket, balances and records, keeps your settings and starts you over with three tickets and the guide.
 
 ## Run from source
 
 Open `project.godot` in Godot **4.8 stable** with the Compatibility renderer, then run the main scene. The finished artwork is checked in. Node is only used for optional development tools.
 
-For the browser build install the matching Godot Web export templates. This command imports the project, checks the rules and physical throws, and exports to `builds/web`.
+For the browser build install the matching Godot Web export templates. This command imports the project, checks the rules, physical throws, inputs and layouts, and exports to `builds/web`.
 
 ```powershell
 ./tools/web.ps1 -Godot 'path/to/godot'
@@ -46,11 +58,11 @@ For the optional browser checks, run `npm ci`, `npx playwright install chromium`
 | --- | --- |
 | `app/` | Main scene, safe margins, navigation and page transitions |
 | `game/` | Standalone ticket rules, wallet transactions and save recovery |
-| `ui/` | Title, play, shop and inventory, shared buttons, text and foil mask |
+| `ui/` | Responsive pages, practice, settings, shared buttons, sliders, text and foil mask |
 | `dice/` | Rigid body, collision tray, beveled mesh and unlit ink shaders |
 | `art/` | Printed animation strips, icons, fonts and font licenses |
-| `audio/` | Short synthesized paper, die, stamp and coin effects |
-| `tools/`, `tests/` | Optional art sources, browser checks, rules and physics tests |
+| `audio/` | Original loop, dialog filter and synthesized paper, die, stamp and coin effects |
+| `tools/`, `tests/` | Art sources, browser checks, rules, physics and layout tests |
 | `platform/` | Browser shell and engine notices |
 
 The repository includes a Web export preset. Android packaging is deferred until playtesting is approved.

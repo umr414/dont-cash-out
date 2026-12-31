@@ -11,6 +11,7 @@ const LIMIT := 4096
 var path: String
 var _web: JavaScriptObject
 var _last := ""
+var _replace_backup := false
 var failed := false
 
 
@@ -34,17 +35,22 @@ func open() -> Ledger:
 		ledger = Ledger.new()
 		if OS.has_feature("web"):
 			ledger.motion = not JavaScriptBridge.eval("!!window.matchMedia('(prefers-reduced-motion: reduce)').matches", true)
+			ledger.wobble = ledger.motion
 	_last = JSON.stringify(ledger.snapshot())
+	ledger.progress_cleared.connect(func(): _replace_backup = true)
 	ledger.changed.connect(_save)
 	return ledger
 
 
 func _save(data: Dictionary) -> void:
 	var text := JSON.stringify(data)
-	var saved: bool = _web != null and _web.write(text, _last)
+	# A deliberate reset must survive recovery from a damaged primary save.
+	var previous := text if _replace_backup else _last
+	var saved: bool = _web != null and _web.write(text, previous)
 	if not saved:
 		saved = _write_file(text) and OS.is_userfs_persistent()
 	if saved:
+		_replace_backup = false
 		_last = text
 	elif not failed:
 		failed = true
@@ -61,7 +67,10 @@ func _write_file(text: String) -> bool:
 	f.close()
 	if not ok:
 		return false
-	if _decode(_read(path)) and DirAccess.copy_absolute(path, path + ".previous") != OK:
+	if _replace_backup:
+		if DirAccess.copy_absolute(path + ".new", path + ".previous") != OK:
+			return false
+	elif _decode(_read(path)) and DirAccess.copy_absolute(path, path + ".previous") != OK:
 		return false
 	return DirAccess.rename_absolute(path + ".new", path) == OK
 

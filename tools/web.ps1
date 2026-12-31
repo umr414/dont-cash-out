@@ -24,6 +24,7 @@ Invoke-CashOutGodot -Parameters @('--import')
 Invoke-CashOutGodot -Parameters @('--script', 'tests/rules.gd')
 Invoke-CashOutGodot -Parameters @('--fixed-fps', '60', '--script', 'tests/dice.gd')
 Invoke-CashOutGodot -Parameters @('--fixed-fps', '60', '--script', 'tests/roll_input.gd')
+Invoke-CashOutGodot -Parameters @('--script', 'tests/layout.gd')
 Invoke-CashOutGodot -Parameters @($mode, 'Web', $target)
 Copy-Item -LiteralPath (Join-Path $root 'art/icons/wordmark.png') -Destination $output
 [void](New-Item -ItemType Directory -Force -Path (Join-Path $output 'licenses'))
