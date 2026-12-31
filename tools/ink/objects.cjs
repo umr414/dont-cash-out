@@ -102,8 +102,15 @@ async function build() {
     g('translate(25 15) rotate(5) scale(.91)',stub(i,C)),
     g('translate(164 74) rotate(17) scale(.99)',coin(i)),
     gleam(186,22,.76,Y,i),gleam(14,86,.47,R,i)))
-  // 108-unit adaptive grid. The die's silhouette fits inside a central 66-unit circle.
-  await plate('art/icons/app.png',108,108,join(box(0,0,108,108,R),
-    g('translate(54 54) rotate(-13) scale(.313)',drawnDie(0))),864)
+  // Use one drawing for the legacy, adaptive, themed and splash icons.
+  // Keep the ink inside Android's central 66-unit circle on the 108-unit grid.
+  const die=g('translate(54 54) rotate(-13) scale(.313)',drawnDie(0))
+  const red=box(0,0,108,108,R)
+  const themed=join('<defs><mask id="ink" maskUnits="userSpaceOnUse" x="0" y="0" width="108" height="108">',
+    die.replaceAll(Y,'#ffffff'),'</mask></defs><g mask="url(#ink)">',box(0,0,108,108,'#ffffff'),'</g>')
+  await plate('art/icons/app.png',108,108,join(red,die),864)
+  await plate('platform/launcher/foreground.png',108,108,die,864)
+  await plate('platform/launcher/background.png',108,108,red,432)
+  await plate('platform/launcher/monochrome.png',108,108,themed,864)
 }
 module.exports={coin,stub,star,gleam,drawnDie,stubShape,perforation,screenShadow,build}

@@ -28,6 +28,6 @@ Invoke-CashOutGodot -Parameters @('--script', 'tests/layout.gd')
 Invoke-CashOutGodot -Parameters @($mode, 'Web', $target)
 Copy-Item -LiteralPath (Join-Path $root 'art/icons/wordmark.png') -Destination $output
 [void](New-Item -ItemType Directory -Force -Path (Join-Path $output 'licenses'))
-Get-ChildItem -LiteralPath (Join-Path $root 'platform/web/licenses'), (Join-Path $root 'art/fonts') -Filter '*.txt' | Copy-Item -Destination (Join-Path $output 'licenses')
+Get-ChildItem -LiteralPath (Join-Path $root 'licenses'), (Join-Path $root 'art/fonts') -Filter '*.txt' | Copy-Item -Destination (Join-Path $output 'licenses')
 Set-Content -LiteralPath (Join-Path $output '.nojekyll') -NoNewline -Value ''
 Get-ChildItem -LiteralPath $output -Force -File | Select-Object Name,Length

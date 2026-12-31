@@ -22,6 +22,8 @@ Run the tests in a disposable context. Never modify a player's save.
 | Layout | Check small, tall, desktop, landscape and cutouts. Rotate during a throw. | No overlapping controls or clipping. Lettering, halftones, palette and die remain consistent. |
 | Interaction | Use mouse, touch, keyboard, rapid presses and one-handed play. | Press depth, hover, no accidental double action or stuck input. |
 | Publishing | Load GitHub Pages fresh and compare deployed files with the local release. | Game available over HTTPS without an account. |
+| Android package | Verify signatures and alignment, inspect the manifest, check both adaptive icon layers at all densities. | The app launches in portrait, all ink fits the mask and no permissions are requested. |
+| Android lifecycle | Install on an empty emulator. Try practice, system Back, settings, scratch, roll and a cold launch during a run. | The wallet stays isolated from the browser. Settings and the active ticket survive relaunch. |
 
 ## Repeat the checks
 
@@ -32,7 +34,7 @@ With Godot 4.8, use `./tools/web.ps1 -Godot 'path/to/godot'`. The build fails on
 - `tests/roll_input.gd` checks overlapping score fades, alternating between the button and the die, and losing focus mid-throw. It runs with motion on and off against an isolated wallet.
 - `tests/layout.gd` resizes the real controls through 20 viewport sizes and five interface scales. It checks bounds, overlap, scratch alignment, die input, controls and dialog fit with simulated safe margins.
 - `tools/web-test.cjs` drives Chromium at phone size. It uses real input and records screenshots in `builds/review/`. The suite also seeds disposable browser saves to reproduce rare boundary states independently of luck.
-- The artwork is reproducible with `npm run art` in `tools/`. A fresh rebuild of the 28 printed PNGs matched the checked-in files.
+- The artwork is reproducible with `npm run art` in `tools/`. A clean run matched all 28 game PNGs and the three Android launcher layers byte for byte.
 
 After installing the tools as described in the README, run the following from the project root. For the first command, serve the Web export at port 8759.
 
@@ -65,4 +67,8 @@ Tests use isolated saves. The reset test verifies the backup as well as the curr
 
 The audio check sampled the active Web Audio output across both overlays, a loop boundary, mute and unmute. Both overlays lowered the level and reduced the high frequencies. The Windows WebKit test checks the displayed pixels after rotation as well as the WebGL framebuffer. A fallback presents the live image on a 2D canvas after the first backing-size change on that port.
 
-Browser testing used emulation on a desktop. Physical Android performance, touch ergonomics on hardware and system back navigation still need verification after approval for native packaging.
+### Android package
+
+The signed APK has application ID `com.umr414.dontcashout`, version 0.1.0 (code 1), minimum API 24 and target API 36. It uses OpenGL ES 3.0. The manifest has no permission requests. The package contains ARMv7, ARM64 and x86-64 libraries, the original loop and all six license files.
+
+Android Build Tools verified the v2 and v3 signatures and 16 KiB ZIP alignment. All 64-bit library load segments were aligned to at least 16 KiB. The foreground and monochrome ink fit inside a 66-unit circle on a 108-unit grid in all five exported launcher densities.

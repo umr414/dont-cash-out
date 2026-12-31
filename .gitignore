@@ -12,6 +12,7 @@ dist/
 .env
 .env.*
 *.p12
+*.dpapi
 *.pem
 *.jks
 *.keystore

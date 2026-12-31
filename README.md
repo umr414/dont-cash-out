@@ -1,6 +1,6 @@
 # Don't Cash Out!
 
-[Play on GitHub Pages](https://umr414.github.io/dont-cash-out/) · [How the game works](docs/game.md) · [Test plan](docs/qa.md)
+[Play in your browser](https://umr414.github.io/dont-cash-out/) · [Download the Android APK](https://github.com/umr414/dont-cash-out/releases/download/v0.1.0/DontCashOut.apk) · [How the game works](docs/game.md) · [Test plan](docs/qa.md)
 
 **Can you win 1,000 bucks?** Scratch a ticket, roll toward its target and decide whether to keep your points or risk them for double.
 
@@ -24,6 +24,8 @@ On your first visit, **How to Play** opens automatically. **Try It** gives you a
 Tap the die or flick it up to throw. If you run out of tickets and cannot afford another after exchanging your points, the shop gives you one free replacement.
 
 Bucks are fictional. There are no payments, ads or prizes. The wallet and current run are saved locally in this browser or on this device. Clearing site data removes browser saves.
+
+The Android app plays offline in portrait on Android 7.0 or later with OpenGL ES 3.0. The APK includes 32-bit ARM, 64-bit ARM and x86-64. It has its own save, separate from the browser. Install future updates over the existing app to keep your tickets and records.
 
 ## Settings
 
@@ -52,6 +54,18 @@ To rebuild the optional standalone preview, run `node tools/pack-local.cjs` afte
 
 For the optional browser checks, run `npm ci`, `npx playwright install chromium` and `npm run check:web` inside `tools/` while the local server is running. To reprint the artwork, use `npm run art` and reimport in Godot.
 
+### Build for Android
+
+Install the Godot 4.8 Android export templates, JDK 17 and Android SDK with Platform 36, Build Tools 36.1.0, platform tools and the latest command-line tools. Point Godot's Android editor settings at the JDK and SDK. Set `JAVA_HOME` and `ANDROID_HOME` to the same directories.
+
+Use a private keystore outside the repository. Supply its path, alias and password through `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` and `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`. The key and store should use the same password. Run this in PowerShell 7 on Windows.
+
+```powershell
+./tools/android.ps1 -Godot 'path/to/godot_console.exe'
+```
+
+The Android preset exports an unsigned staging file. The script checks the notices, aligns the APK, signs it and verifies the result before replacing `builds/android/DontCashOut.apk`. For updates, keep the same application ID and signing key and increment `version/code` in `export_presets.cfg`. The displayed version comes from `project.godot`.
+
 ## Project map
 
 | Path | Responsibility |
@@ -63,10 +77,9 @@ For the optional browser checks, run `npm ci`, `npx playwright install chromium`
 | `art/` | Printed animation strips, icons, fonts and font licenses |
 | `audio/` | Original loop, dialog filter and synthesized paper, die, stamp and coin effects |
 | `tools/`, `tests/` | Art sources, browser checks, rules, physics and layout tests |
-| `platform/` | Browser shell and engine notices |
-
-The repository includes a Web export preset. Android packaging is deferred until playtesting is approved.
+| `platform/` | Browser shell and Android launcher layers |
+| `licenses/` | Engine and dependency notices for both builds |
 
 ## Credits
 
-Made with [Godot Engine](https://godotengine.org/). See the [engine license](platform/web/licenses/godot.txt) and [dependency notices](platform/web/licenses/godot-dependencies.txt). The lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).
+Made with [Godot Engine](https://godotengine.org/). See the [engine license](licenses/godot.txt) and [dependency notices](licenses/godot-dependencies.txt). The lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).
