@@ -136,7 +136,11 @@
   <script>
     const config = $GODOT_CONFIG
     config.experimentalVK = true
-    if (typeof Engine !== 'undefined') {
+    // A script can arrive over HTTP yet fail to parse in an old WebView.
+    // Keep a transport failure's original message when onerror already ran.
+    if (typeof Engine === 'undefined') {
+      if (el('notice').hidden) problem('Open this link in an up-to-date browser to play.')
+    } else {
       const missing = Engine.getMissingFeatures({threads: false})
       if (missing.length) {
         problem('This browser needs ' + missing.join(', ') + ' to play.')

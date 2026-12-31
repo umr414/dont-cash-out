@@ -321,7 +321,8 @@ func _sync() -> void:
 		var subtitle := "TAP TO INVITE" if party.hosting() else "ROOM CODE"
 		buttons.Invite.label(party.code, "THIS DEVICE ONLY" if party.link.tabs else subtitle)
 		buttons.Rules.label("MATCH SETTINGS" if party.hosting() else "MATCH RULES",
-			"Hard " + ("ON" if party.hard else "OFF"))
+			"Hard %s  ·  Shop %s" % ["ON" if party.hard else "OFF",
+				"OFF" if party.cooldown_ms == 0 else "%ss" % String.num(party.cooldown_ms * .001,1)])
 		buttons.Edit.visible = _is_ready
 		var deal := party.ready_to_start() and not _editing
 		buttons.Ready.label(("START" if deal else "WAITING") if _is_ready else "READY", "", "", true)
@@ -477,7 +478,7 @@ func _draw() -> void:
 			tip = "Your code is filled in. Add your name."
 		Ink.on_paper(self,Rect2(x,y+84*u,w,24*u),tip,16,Ink.BODY)
 	elif not grid.wide and not buttons.Adapter.visible:
-		var copy := "Your solo wallet stays separate."
+		var copy := "Trade points and buy tickets in the shop."
 		if _web_room:
 			copy = "Web rooms use PeerJS to connect."
 		elif party.link.web:

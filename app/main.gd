@@ -75,7 +75,7 @@ func _process(_delta: float) -> void:
 	var destination := current
 	match party.phase:
 		TableSession.Phase.OFF: destination = "nearby" if party.last_message != "" else "home"
-		TableSession.Phase.PLAYING: destination = "match"
+		TableSession.Phase.PLAYING: destination = "match_shop" if current == "match_shop" else "match"
 		TableSession.Phase.FINAL: destination = "results"
 	# A host can leave while everyone else is still writing a dare. Rebuild
 	# the lobby even if the destination has the same page name.
@@ -189,7 +189,7 @@ func _change(where: String) -> void:
 		page.queue_free()
 	if where == "play" and not ledger.card and not ledger.can_play():
 		where = "shop"
-	if where == "match" and not party.hand:
+	if where in ["match", "match_shop"] and not party.hand:
 		where = "nearby"
 	current = where
 	queue_redraw()
@@ -198,7 +198,7 @@ func _change(where: String) -> void:
 	if curtain:
 		_poster_ink(false)
 	match where:
-		"shop": page = SHOP.new()
+		"shop", "match_shop": page = SHOP.new()
 		"inventory": page = INVENTORY.new()
 		"play": page = PLAY.new()
 		"nearby": page = LOBBY.new()
@@ -212,7 +212,7 @@ func _change(where: String) -> void:
 		_: page = HOME.new()
 	page.name = where.capitalize()
 	page.party = party
-	page.ledger = party.hand if where == "match" else ledger
+	page.ledger = party.hand if where in ["match", "match_shop"] else ledger
 	page.size = paper.size
 	page.modulate.a = 0
 	page.travel.connect(_change)
@@ -236,7 +236,7 @@ func _change(where: String) -> void:
 	_reveal = Ink.transition(page)
 	_reveal.tween_property(page,"modulate:a",1.0,.50 if curtain else .205)
 	if current == "home" and not ledger.seen_help and not curtain:
-		_open_dialog("help")
+		_open_dialog("practice")
 
 
 func _cue(key: String) -> void:
@@ -290,7 +290,7 @@ func _open_dialog(kind: String) -> void:
 	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	if kind == "settings":
 		dialog = preload("res://ui/settings.gd").new()
-		dialog.solo = current not in ["match", "results", "nearby"]
+		dialog.solo = current not in ["match", "match_shop", "results", "nearby"]
 	elif kind == "options":
 		dialog = MATCH_SETTINGS.new()
 		dialog.party = party
@@ -300,7 +300,8 @@ func _open_dialog(kind: String) -> void:
 		dialog.party = party
 	else:
 		dialog = preload("res://ui/guide.gd").new()
-		dialog.nearby = current in ["match", "nearby", "results"]
+		dialog.auto_practice = kind == "practice"
+		dialog.nearby = current in ["match", "match_shop", "nearby", "results"]
 	dialog.ledger = ledger
 	dialog.cue.connect(_cue)
 	dialog.done.connect(_close_dialog)

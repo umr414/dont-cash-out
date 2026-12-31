@@ -93,17 +93,19 @@ func rules() -> void:
 	check(not test_rules.command(7,"finish"), "Can't submit a win directly")
 	for id in [1,7]:
 		var hand: MatchHand = test_rules.hands[id]
-		hand.points = 248
+		hand.points = 0
 		hand.bucks = 496
 		hand.card = Ticket.new(16)
 		hand.card.total = 3
-	check(test_rules.command(7,"bank"), "Bank over the goal")
+	check(test_rules.command(7,"bank") and not test_rules.finished, "Pending points do not win")
+	check(test_rules.order(7,"trade",1), "Trade over the goal")
 	check(test_rules.winner == 7 and test_rules.elapsed >= 1, "First to cross wins")
 	check(TableRules.dare_recipients(test_rules.rows,7) == PackedStringArray(["Mia"]), "Two seats, one dare recipient")
 	check(not test_rules.command(1, "bank"), "Late score must not change winner")
 	check(TableRules.valid_table(test_rules.snapshot(), 1), "A score above 500 is valid")
 	rescue_rules()
 	custom_rules()
+	shop_rules()
 
 
 func custom_rules() -> void:
@@ -133,12 +135,14 @@ func custom_rules() -> void:
 		check(rule.command(2,"land") and hand.tickets == 1 and hand.hearts == 3 and not rule.finished,
 				"Lives off always grants one ticket")
 		rule.command(2,"next")
-	hand.points = 47
+	hand.points = 0
 	hand.bucks = 94
 	rule.command(2,"scratch")
 	hand.card.total = 3
-	check(rule.command(2,"bank") and rule.finished and rule.winner == 2 and hand.bucks == 100
-			and hand.tickets == 0, "Exact goal wins before auto-buy")
+	check(rule.command(2,"bank") and hand.can_win_trade() and not rule.finished, "Offer trade to win")
+	check(rule.order(2,"trade",1) and rule.finished and rule.winner == 2 and hand.bucks == 100
+			and hand.tickets == 0, "Exact goal wins on a manual trade")
+	check(not rule.order(2,"buy1",2), "Can't spend after the win")
 
 
 func rescue_rules() -> void:
@@ -149,12 +153,16 @@ func rescue_rules() -> void:
 	rule.start()
 	var paid: MatchHand = rule.hands[1]
 	paid.bucks = 6
-	paid.points = 3
+	paid.points = 0
 	paid.tickets = 0
 	paid.card = Ticket.new(7)
 	paid.card.total = 2
-	check(rule.command(1,"bank") and paid.bucks == 0 and paid.hearts == 3 and paid.tickets == 1,
-			"New payout can buy exactly one ticket before spending a heart")
+	check(rule.command(1,"bank") and paid.bucks == 6 and paid.points == 2 and paid.hearts == 3 and paid.tickets == 0,
+			"Funds sufficient after a trade preserve the heart and wait for the shop")
+	check(not rule.order(1,"buy1",1) and paid.bucks == 6 and paid.points == 2,
+			"Do not spend points directly")
+	check(rule.order(1,"trade",2) and paid.bucks == 10 and paid.points == 0, "Exchange all points")
+	check(rule.order(1,"buy1",3) and paid.bucks == 0 and paid.tickets == 1, "Buy one ticket manually")
 	for n in [2,3]:
 		var hand: MatchHand = rule.hands[n]
 		hand.bucks = 4
@@ -169,12 +177,61 @@ func rescue_rules() -> void:
 			if h > 0:
 				check(rule.command(n,"next") and not rule.command(n,"next"), "No duplicate rescue")
 		check(not rule.command(n,"next") and not rule.command(n,"scratch"), "Out means out")
+		check(not rule.order(n,"trade",1), "Eliminated players cannot trade")
 		check(rule.finished == (n == 3), "Continue while two players remain")
 	check(rule.winner == 1, "Last survivor wins")
 	check(TableRules.dare_recipients(rule.rows,rule.winner) == PackedStringArray(["P2","P3"]), "Eliminated seats take the same dare")
 	check(TableRules.ranked(rule.rows)[-1].id == 2, "First elimination is last")
 	check(TableRules.place(TableRules.ranked(rule.rows),2) == 3, "Eliminated players cannot tie the survivor")
 	check(TableRules.valid_table(rule.snapshot(), 1), "Complete elimination packet")
+
+
+func shop_rules() -> void:
+	for wait in [0, 500, 1000, 5000]:
+		var rule := TableRules.new()
+		check(rule.cooldown_ms == 1000, "One second default")
+		for n in [1, 2, 3]:
+			rule.join(n, "P" + str(n))
+			rule.ready(n,true)
+		for invalid in [-1, 25, 6500]:
+			rule.configure(500, true, false, invalid)
+			check(rule.revision == 0 and rule.can_deal(), "Invalid pause ignored")
+		rule.configure(500, true, false, wait)
+		check(rule.can_deal() == (wait == 1000), "Changing only cooldown resets votes")
+		for n in [1,2,3]:
+			rule.ready(n,true)
+		rule.start()
+		var now := Time.get_ticks_msec()
+		var host: MatchHand = rule.hands[1]
+		var guest: MatchHand = rule.hands[2]
+		host.points = 30
+		guest.points = 5
+		check(rule.order(1, "trade", 1, now) and rule.remaining_ms(now) == 0, "Trade cannot close shop")
+		check(not rule.order(1, "buy2", 2, now) and not rule.order(1, "buy1", 3, now), "Reject invented or skipped orders")
+		check(rule.order(1,"buy5",2,now) and host.bucks == 10 and host.tickets == 10, "One group of five")
+		check(not rule.order(1,"buy5",2,now) and rule.purchases == 1, "One charge per serial")
+		check(rule.remaining_ms(now) == wait, "Full cooldown after purchase")
+		check(rule.order(2,"trade",1,now) and guest.points == 0 and guest.bucks == 10, "Can trade during cooldown")
+		check(rule.order(2,"buy1",2,now) == (wait == 0), "Simultaneous guest order")
+		if wait:
+			check(guest.bucks == 10 and guest.tickets == 5, "Rejected guest loses nothing")
+			check(not rule.order(1,"buy1",3,now+wait-1) and host.bucks == 10, "Host also has to wait")
+			check(rule.remaining_ms(now+wait-1) == 1, "Rejects never extend cooldown")
+			check(rule.order(2,"buy1",3,now+wait), "Client may buy at the boundary")
+		check(guest.bucks == 0 and guest.tickets == 6 and rule.purchases == 2, "One purchase by each")
+		var malformed := rule.snapshot()
+		malformed.remaining = wait + 1
+		check(not TableRules.valid_table(malformed, 1), "Reject corrupt timer")
+		var third: MatchHand = rule.hands[3]
+		third.tickets = 1
+		rule.command(3,"scratch")
+		rule.command(3,"spin")
+		third.card.target = 5
+		third.pending = 5
+		check(not rule.order(3,"trade",1), "Cannot trade before landing")
+		rule.command(3,"land")
+		check(third.points == 10 and third.bucks == 0 and third.hearts == 3 and third.tickets == 0,
+				"Exact hit leaves points unspent even if shop is busy")
 
 
 func match_over_loopback() -> void:
@@ -189,8 +246,8 @@ func match_over_loopback() -> void:
 		check(s.propose("Sing for " + s.nick) == "", "Submit stakes")
 	if not await wait_for(h.ready_to_start, "Host ready"):
 		return
-	h.configure(500, true, true)
-	if not await wait_for(func(): return seats.all(func(s): return s.hard and not s.mine().ready), "Rules reset readiness"):
+	h.configure(500, true, true, 0)
+	if not await wait_for(func(): return seats.all(func(s): return s.hard and s.cooldown_ms == 0 and not s.mine().ready), "Rules reset readiness"):
 		return
 	seats[2].configure(50, false, false)
 	check(seats[2].hard and h.hard, "Guests can't switch mode")
@@ -225,6 +282,12 @@ func match_over_loopback() -> void:
 	var guard := 0
 	while not actual.finished() and guard < 4000:
 		guard += 1
+		if not actual.playing() and (actual.tickets == 0 or actual.can_win_trade()):
+			var order := "trade" if actual.points else "buy1"
+			if not player.request_order(order) or not await wait_for(func(): return player.shop_pending == "", "Shop receipt"):
+				check(false, "Order confirmation failed")
+				return
+			continue
 		if not actual.card:
 			actual.scratch()
 		if not actual.playing():
@@ -256,6 +319,60 @@ func match_over_loopback() -> void:
 	await wait_for(func(): return not player.link.is_processing(), "Guest releases socket after finish")
 	check(player.phase == TableSession.Phase.FINAL and player.reveals.size() == 4, "Read results after host leaves")
 	print("Four peers. Hard Mode. First to 500 confirmed after %d tickets." % actual.rounds())
+
+
+func simultaneous_shoppers() -> void:
+	# Deterministic funds, real ordered WebSocket delivery and host decisions.
+	var host := seats[0]
+	var a := seats[1]
+	var b := seats[2]
+	var table := [host,a,b]
+	check(host.host("Host", "127.0.0.1") == "", "Open a shared shop")
+	a.join("Jin",host.code,true)
+	b.join("Lou",host.code,true)
+	if not await wait_for(func(): return table.all(func(s): return s.rows.size() == 3), "Shop lobby"):
+		return
+	for seat: TableSession in table:
+		seat.propose("Draw a star")
+	if not await wait_for(host.ready_to_start, "Buyers ready") or not host.start():
+		return
+	if not await wait_for(func(): return table.all(func(s): return s.at_stakes()), "Shop players seated"):
+		return
+	for seat: TableSession in table:
+		seat.hand.bucks = 60
+		seat.hand.points = 5
+		var authoritative: MatchHand = host._rules.hands[seat.id]
+		authoritative.bucks = 60
+		authoritative.points = 5
+		authoritative.update_seat(TableRules.lookup(host._rules.rows,seat.id))
+	var receipts := []
+	for buyer: TableSession in [a,b]:
+		buyer.shop_settled.connect(func(verb,ok): receipts.append([verb,ok]))
+	check(a.request_order("buy5") and b.request_order("buy5"), "Simultaneous unconfirmed buys")
+	check(not a.request_order("buy5") and a.hand.bucks == 60, "Double tap has no speculative charge")
+	if not await wait_for(func(): return receipts.size() == 2, "Both buyers get receipts"):
+		return
+	check(receipts.count(["buy5",true]) == 1 and receipts.count(["buy5",false]) == 1, "Exactly one accepted")
+	check(host._rules.purchases == 1 and a.hand.bucks+b.hand.bucks == 70, "Only one debit")
+	check(a.hand.tickets+b.hand.tickets == 15, "Only five new tickets")
+	for seat: TableSession in table:
+		check(seat.shop_wait_ms() > 0 and not seat.request_order("buy1"), "Shop paused across all seats")
+		check(seat.hand.tickets == seat.mine().tickets and seat.hand.bucks == seat.mine().bucks, "Wallet confirmed")
+	check(a.request_order("trade"), "A guest can exchange points while tickets are locked")
+	await wait_for(func(): return a.shop_pending == "", "Trade receipt during pause")
+	check(a.hand.points == 0 and a.hand.bucks in [20,70], "Trade charged once")
+	check(host.request_order("trade") and host.hand.bucks == 70, "Immediate host receipt")
+	var opened_at := host._opens_at
+	host.hand.scratch()
+	check(opened_at >= host._opens_at and host._rules.purchases == 1, "Unrelated updates don't extend waits")
+	await wait_for(func(): return table.all(func(s): return s.shop_wait_ms() == 0), "No update needed to reopen")
+	check(host.request_order("buy1") and host.hand.tickets == 5, "Host buys when timer ends")
+	await wait_for(func(): return a._sales == 2 and b._sales == 2, "Second sale reaches all guests")
+	check(host.hand.playing() and host.hand.card.total == 0, "Keep active ticket through a purchase")
+	for seat: TableSession in table:
+		seat.leave()
+	await process_frame
+	check(host.shop_wait_ms() == 0 and a.shop_pending == "", "Fresh room starts with a fresh timer")
 
 
 func drops() -> void:
@@ -292,6 +409,7 @@ func run() -> void:
 	for s in seats:
 		s.leave()
 	await process_frame
+	await simultaneous_shoppers()
 	await drops()
 	for s in seats:
 		s.leave()

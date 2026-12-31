@@ -3,6 +3,7 @@ extends DialogSheet
 
 var party: TableSession
 var _goal := LevelSlider.new()
+var _delay := LevelSlider.new()
 var _lives: Press
 var _hard: Press
 var _apply: Press
@@ -15,8 +16,8 @@ var _custom_target := false
 
 
 func build() -> void:
-	_tall_size = Vector2(324, 462)
-	_wide_size = Vector2(576, 318)
+	_tall_size = Vector2(324, 546)
+	_wide_size = Vector2(576, 350)
 	content.draw.connect(_draw_page)
 	_host = party.hosting() and party.phase == TableSession.Phase.LOBBY
 	_use_lives = party.lives
@@ -30,6 +31,13 @@ func build() -> void:
 	_goal.accessibility_name = "Bucks to win"
 	_goal.value_changed.connect(func(_value): _custom_target = true; content.queue_redraw())
 	content.add_child(_goal)
+	_delay.max_value = TableRules.MAX_COOLDOWN / 1000.0
+	_delay.step = TableRules.COOLDOWN_STEP / 1000.0
+	_delay.value = party.cooldown_ms / 1000.0
+	_delay.editable = _host
+	_delay.accessibility_name = "Shared shop cooldown in seconds"
+	_delay.value_changed.connect(func(_value): content.queue_redraw())
+	content.add_child(_delay)
 	_lives = make_button("", Ink.YELLOW, 23, _toggle_hearts)
 	_hard = make_button("", Ink.YELLOW, 23, _explain.bind(true))
 	_apply = make_button("", Ink.RED, 24, _accept)
@@ -43,6 +51,7 @@ func _read_rules() -> void:
 	if party.phase != TableSession.Phase.LOBBY or busy:
 		return
 	_goal.set_value_no_signal(party.goal)
+	_delay.set_value_no_signal(party.cooldown_ms / 1000.0)
 	_use_lives = party.lives
 	_difficult = party.hard
 	_sync()
@@ -62,18 +71,20 @@ func _sync() -> void:
 
 
 func arrange() -> void:
-	for item in [_goal, _lives, _hard]:
+	for item in [_goal, _delay, _lives, _hard]:
 		item.visible = not _confirm
 	if wide:
-		place(_goal, Rect2(28,117,238,49))
-		place(_lives, Rect2(459,80,88,52))
-		place(_hard, Rect2(459,156,88,52))
+		place(_goal, Rect2(25,100,244,43))
+		place(_delay, Rect2(25,192,244,43))
+		place(_lives, Rect2(459,88,88,52))
+		place(_hard, Rect2(459,168,88,52))
 	else:
-		place(_goal, Rect2(27,111,270,43))
-		place(_lives, Rect2(205,191,91,52))
-		place(_hard, Rect2(205,269,91,52))
+		place(_goal, Rect2(27,107,270,43))
+		place(_delay, Rect2(27,202,270,43))
+		place(_lives, Rect2(205,282,91,52))
+		place(_hard, Rect2(205,356,91,52))
 	var x := 149 if wide else 22
-	var y := 241 if wide else 379
+	var y := 271 if wide else 462
 	place(_cancel, Rect2(x,y,119,59))
 	place(_apply, Rect2(x+131,y,148,59) if _host else Rect2(x,y,279,59))
 
@@ -109,7 +120,7 @@ func _accept() -> void:
 		_explain(false)
 		return
 	if _host:
-		party.configure(int(_goal.value), _use_lives, _difficult)
+		party.configure(int(_goal.value), _use_lives, _difficult, roundi(_delay.value * 1000.0))
 	done.emit()
 
 
@@ -117,8 +128,8 @@ func _draw_page() -> void:
 	var mid := content.size.x*.5
 	Raffle.banner(content,Rect2(mid-130,22,260,43),"HARD MODE" if _confirm else "MATCH SETTINGS",_frame)
 	if _confirm:
-		var y := 121 if wide else 173
-		Raffle.lock(content,Vector2(mid,92 if wide else 122),33 if wide else 49)
+		var y := 130 if wide else 203
+		Raffle.lock(content,Vector2(mid,98 if wide else 146),33 if wide else 49)
 		Ink.on_paper(content,Rect2(mid-146,y,292,30),"6 OR LESS TO GO?",26)
 		Ink.on_paper(content,Rect2(mid-146,y+34,292,24),"Cash Out locks for everyone.",18,Ink.BOLD)
 		Ink.on_paper(content,Rect2(mid-146,y+59,292,24),"Roll until you hit the target or bust.",17,Ink.BODY)
@@ -127,10 +138,13 @@ func _draw_page() -> void:
 		return
 	var x := 25 if wide else 27
 	var w := 244 if wide else 270
-	Ink.on_paper(content,Rect2(x,81,w,30),"FIRST TO %s BUCKS" % int(_goal.value),24)
-	var y := 161 if wide else 149
+	Ink.on_paper(content,Rect2(x,_goal.position.y-29,w,30),"FIRST TO %s BUCKS" % int(_goal.value),24)
+	var y := int(_goal.position.y + 38)
 	Ink.on_paper(content,Rect2(x,y,55,22),"50",15,Ink.BOLD,HORIZONTAL_ALIGNMENT_LEFT)
 	Ink.on_paper(content,Rect2(x+w-55,y,55,22),"750",15,Ink.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
+	var duration := "OFF" if _delay.value == 0 else "%ss" % String.num(_delay.value, 1)
+	Ink.on_paper(content,Rect2(x,_delay.position.y-29,w,29),"SHOP COOLDOWN   " + duration,22)
+	Ink.on_paper(content,Rect2(x,_delay.position.y+40,w,24),"A purchase pauses buying for everyone.",14,Ink.BOLD)
 	x = 300 if wide else 26
 	for i in 2:
 		y = int([_lives,_hard][i].position.y)
@@ -140,4 +154,4 @@ func _draw_page() -> void:
 			detail = "Lock at 6 or less" if _difficult else "Cash out freely"
 		Ink.on_paper(content,Rect2(x,y+28,155,20),detail,15,Ink.BODY,HORIZONTAL_ALIGNMENT_LEFT)
 	var note := "Changes reset Ready." if _host else "The host sets the rules."
-	Ink.on_paper(content,Rect2(26 if wide else 22,192 if wide else 337,240 if wide else 280,25),note,15,Ink.BOLD)
+	Ink.on_paper(content,Rect2(290 if wide else 22,235 if wide else 425,260 if wide else 280,25),note,15,Ink.BOLD)

@@ -2,7 +2,7 @@
 // A local Android invite always stays on the phone's HTTP/WebSocket pair.
 window.cashNearby = (() => {
   const ROOM = /^[A-HJ-NP-Z2-9]{7}$/
-  const LOBBY = 'umr414-dco-2-'
+  const LOBBY = 'umr414-dco-4-'
   const SETUP_MS = 18000
   const inbox = []
   let current, loading

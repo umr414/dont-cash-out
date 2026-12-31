@@ -2,6 +2,7 @@ extends SceneTree
 ## Exercise the multiplayer controls at phone, tablet and desktop aspect ratios.
 const Lobby := preload("res://ui/lobby.gd")
 const Play := preload("res://ui/play.gd")
+const Shop := preload("res://ui/shop.gd")
 const Results := preload("res://ui/results.gd")
 const Options := preload("res://ui/match_options.gd")
 const Sheet := preload("res://ui/table_sheet.gd")
@@ -107,6 +108,20 @@ func _run() -> void:
 	settings.ledger = wallet
 	settings.party = party
 	root.add_child(settings)
+	check(settings._delay.editable and settings._delay.value == 1 and settings._delay.step == .5
+			and settings._delay.min_value == 0 and settings._delay.max_value == 5, "Host cooldown control")
+	settings._delay.value = 5
+	check(rule.cooldown_ms == 1000, "Settings wait for Save")
+	party.id = 2
+	var guest := Options.new()
+	guest.party = party
+	guest.ledger = wallet
+	root.add_child(guest)
+	party.id = 1
+	check(not guest._delay.editable, "Read-only cooldown for a guest")
+	rule.configure(500,true,false,5000)
+	party._refresh(rule.snapshot())
+	check(guest._delay.value == 5, "An open guest panel tracks the host")
 	var invite := Sheet.new()
 	invite.ledger = wallet
 	invite.party = party
@@ -128,6 +143,8 @@ func _run() -> void:
 	hand.card.last = 4
 	hand.card.rolls = 4
 	var play: Play = _page(Play,hand)
+	var shop: Shop = _page(Shop,hand)
+	check(not shop.buttons.Free.visible and shop.buttons.Play.title == "RESUME", "Shop retains an active ticket")
 	var board := Sheet.new()
 	board.ledger = wallet
 	board.party = party
@@ -164,8 +181,12 @@ func _run() -> void:
 			views += 1
 			var fit := GameLayout.fit(window,level)
 			var bounds := Rect2(Vector2.ZERO,Vector2(fit.x,fit.y))
-			for page in [entry,join,lobby,play,scratch]:
+			for page in [entry,join,lobby,play,scratch,shop]:
 				_buttons(page,bounds)
+			check(play.buttons.Shop.visible and play.buttons.Shop.get_rect().size.x >= 44, "Shop touch area")
+			check(not play._title_rect.intersects(play.buttons.Shop.get_rect()), "Shop hits title")
+			check(not play._title_rect.intersects(play.buttons.Settings.get_rect()), "Title hits settings")
+			check(not shop._price.intersects(shop.buttons.One.get_rect()), "Countdown hits buying controls")
 			_final_pages(finale,bounds)
 			check(not join.nickname.get_rect().intersects(join.code.get_rect()), "Code covers name")
 			check(not join.code.get_rect().intersects(join.buttons.Join.get_rect()), "Join covers code")
@@ -187,7 +208,7 @@ func _run() -> void:
 			for r in ticket._reels:
 				check(Rect2(Vector2.ZERO,ticket.size).encloses(r.get_rect()),"Counter clipped")
 			var safe := Rect2(Vector2(8,15),window - Vector2(27,38))
-			for dialog: DialogSheet in [settings,invite,board]:
+			for dialog: DialogSheet in [settings,guest,invite,board]:
 				dialog.fit(safe)
 				var shown := Rect2(dialog.content.position,dialog.content.size * dialog.content.scale)
 				check(safe.encloses(shown), "Dialog cropped")

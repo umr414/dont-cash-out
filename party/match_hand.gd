@@ -1,6 +1,6 @@
 class_name MatchHand
 extends Ledger
-## Ephemeral hand. A host replays exactly these five commands for each seat.
+## Ticket commands replay on each seat. The host confirms shop orders first.
 ## A roll has one pending face, even when the player holds or taps to boost.
 
 signal action(command: String)
@@ -92,18 +92,11 @@ func cash_out() -> bool:
 
 func _commit_play() -> void:
 	super._commit_play()
-	if playing():
+	# Check the whole spendable balance before issuing a rescue. A busy
+	# shop never costs a heart and only the player decides when to trade.
+	if not needs_free_ticket() or finished():
 		return
-	# Points are cumulative in a race. Each payout is redeemed exactly once.
-	# Check victory before buying another ticket or charging a heart.
-	bucks += card.payout() * RATE
-	if finished() or tickets > 0:
-		return
-	if bucks >= PRICE:
-		bucks -= PRICE
-		tickets = 1
-		receipt = "NEXT TICKET  −10 BUCKS"
-	elif not lives:
+	if not lives:
 		tickets = 1
 		receipt = "ONE FREE TICKET"
 	else:
@@ -113,6 +106,26 @@ func _commit_play() -> void:
 		else:
 			tickets = 1
 			receipt = "RESCUE TICKET  −1 HEART"
+
+
+func can_win_trade() -> bool:
+	return not finished() and bucks + points * RATE >= goal
+
+
+func apply_balance(row: Dictionary) -> void:
+	# Only the receipt for our pending order can change this wallet.
+	# Other table updates can be behind a locally animated roll.
+	points = int(row.points)
+	bucks = int(row.bucks)
+	tickets = int(row.tickets)
+	peak = maxi(peak, bucks)
+	receipt = ""
+	changed.emit(snapshot())
+
+
+func free_ticket() -> bool:
+	# Rescues happen once, on the last ticket’s settlement.
+	return false
 
 
 func dismiss_result() -> bool:

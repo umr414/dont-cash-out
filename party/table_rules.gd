@@ -4,6 +4,14 @@ extends RefCounted
 
 const CAPACITY := 4
 const HOST := 1
+const DEFAULT_COOLDOWN := 1000
+const MAX_COOLDOWN := 5000
+const COOLDOWN_STEP := 500
+const SHOP_ACTIONS := ["trade", "buy1", "buy5"]
+
+var cooldown_ms := DEFAULT_COOLDOWN
+var purchases := 0
+var _next_sale := 0
 var rows: Array[Dictionary] = []
 var hands := {}
 var deals := {}
@@ -78,9 +86,16 @@ static func valid_goal(value: Variant) -> bool:
 	return _whole(value, MatchHand.MAX_GOAL) and value >= MatchHand.MIN_GOAL and int(value) % MatchHand.STEP == 0
 
 
-func configure(target: int, use_lives: bool, hard_mode: bool) -> void:
-	if started or not valid_goal(target) or (target == goal and hard_mode == hard and use_lives == lives):
+static func valid_cooldown(ms: Variant) -> bool:
+	return _whole(ms, MAX_COOLDOWN) and int(ms) % COOLDOWN_STEP == 0
+
+
+func configure(target: int, use_lives: bool, hard_mode: bool, delay_ms := DEFAULT_COOLDOWN) -> void:
+	if started or not valid_goal(target) or not valid_cooldown(delay_ms):
 		return
+	if target == goal and hard_mode == hard and use_lives == lives and delay_ms == cooldown_ms:
+		return
+	cooldown_ms = delay_ms
 	hard = hard_mode
 	goal = target
 	lives = use_lives
@@ -111,6 +126,8 @@ func start() -> bool:
 		var roll_seed := randi()
 		var hand := MatchHand.new()
 		hand.deal(deck_seed, roll_seed, hard, lives, goal)
+		row.order = 0
+		row.accepted = false
 		hands[row.id] = hand
 		hand.update_seat(row)
 		deals[row.id] = {"deck":deck_seed, "seed":roll_seed}
@@ -123,25 +140,60 @@ func command(seat: int, verb: String) -> bool:
 	var hand: MatchHand = hands[seat]
 	if hand.finished() or not hand.apply_command(verb):
 		return false
+	_record(seat, hand)
+	return true
+
+
+func remaining_ms(now := Time.get_ticks_msec()) -> int:
+	return maxi(0, _next_sale - now)
+
+
+func order(seat: int, verb: String, serial: int, now := Time.get_ticks_msec()) -> bool:
+	# Only the host chooses the time and prices. A receipt (including a refusal)
+	# advances the seat's serial once so a repeated packet can't debit it twice.
+	if not started or finished or not hands.has(seat) or verb not in SHOP_ACTIONS:
+		return false
+	var row := lookup(rows, seat)
+	if serial != row.order + 1:
+		return false
+	row.order = serial
+	row.accepted = false
+	var hand: MatchHand = hands[seat]
+	if hand.finished() or hand.pending:
+		return false
+	if verb == "trade":
+		if hand.trade() == 0:
+			return false
+	else:
+		if remaining_ms(now) > 0 or not hand.buy(1 if verb == "buy1" else 5):
+			return false
+		purchases += 1
+		_next_sale = now + cooldown_ms
+	row.accepted = true
+	_record(seat, hand)
+	return true
+
+
+func _record(seat: int, hand: MatchHand) -> void:
 	var row := lookup(rows, seat)
 	hand.update_seat(row)
 	if hand.hearts == 0:
 		eliminated += 1
 		row.out = eliminated
-	# First bank or exact hit at or above the goal, or last survivor.
+	# Only a confirmed exchange or the last surviving seat can win.
 	if hand.bucks >= goal or rows.size() - eliminated == 1:
 		finished = true
 		winner = ranked(rows)[0].id
 		elapsed = maxi(1, ceili((Time.get_ticks_msec()-started_at)*.001))
 		deals.clear()
-	return true
 
 
 func snapshot() -> Dictionary:
 	return {
 		"kind":"table", "rows":rows.duplicate(true), "started":started,
 		"finished":finished, "winner":winner, "elapsed":elapsed, "hard":hard,
-		"lives":lives, "goal":goal, "revision":revision
+		"lives":lives, "goal":goal, "revision":revision, "cooldown":cooldown_ms,
+		"purchases":purchases, "remaining":remaining_ms()
 	}
 
 
@@ -158,6 +210,9 @@ static func valid_table(data: Dictionary, my_id: int) -> bool:
 		return false
 	if not data.get("lives") is bool or not valid_goal(data.get("goal")) or not _whole(data.get("revision"), 1000000):
 		return false
+	if not valid_cooldown(data.get("cooldown")) or not _whole(data.get("remaining"), int(data.cooldown)) \
+			or not _whole(data.get("purchases"), 4000000):
+		return false
 	if not data.get("started") is bool or not data.get("finished") is bool \
 			or not data.get("hard") is bool or not _whole(data.get("winner"), 0x7fffffff) \
 			or not _whole(data.get("elapsed"), 604800):
@@ -172,14 +227,14 @@ static func valid_table(data: Dictionary, my_id: int) -> bool:
 			return false
 		ids.append(int(row.id))
 		if data.started:
-			if not row.get("spinning") is bool:
+			if not row.get("spinning") is bool or not row.get("accepted") is bool:
 				return false
-			const LIMITS := {"points":999999, "bucks":849, "tickets":5, "last":6, "target":25,
+			const LIMITS := {"points":999999, "bucks":2000748, "tickets":999999, "order":1000000, "last":6, "target":25,
 					"total":30, "outcome":3, "hearts":3, "out":3}
 			for key: String in LIMITS:
 				if not _whole(row.get(key), LIMITS[key]):
 					return false
-			if row.bucks > row.points * Ledger.RATE or (row.out > 0) != (row.hearts == 0) \
+			if (row.out > 0) != (row.hearts == 0) \
 					or row.bucks >= data.goal and data.winner != row.id:
 				return false
 	if data.winner != 0:

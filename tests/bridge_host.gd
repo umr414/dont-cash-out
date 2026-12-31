@@ -46,7 +46,9 @@ func launch() -> void:
 			break
 		if hand.finished():
 			continue
-		if not hand.card:
+		if not hand.playing() and (hand.tickets == 0 or hand.can_win_trade()):
+			host.request_order("trade" if hand.points else "buy1")
+		elif not hand.card:
 			hand.scratch()
 		elif not hand.playing():
 			hand.dismiss_result()

@@ -57,7 +57,7 @@ async function open(touch) {
   await p.goto(url,{waitUntil:'domcontentloaded',timeout:120000})
   await p.locator('#load').waitFor({state:'hidden',timeout:100000})
   await p.waitForTimeout(700)
-  await click(p,275,584) // dismiss the first-launch guide
+  await click(p,297,52) // skip the sample ticket
   await click(p,182,591)
   assert.deepEqual(await p.evaluate(()=>[probe.opens,!!window.Peer]),[0,false])
   return p
@@ -85,12 +85,18 @@ async function run() {
   await shot(laptop,'rtc-laptop')
   await click(phone,252,154)
   await shot(phone,'rtc-rules')
-  await click(phone,265,463)
+  await click(phone,265,510)
   await shot(phone,'rtc-hard')
-  await click(phone,102,579)
-  await click(phone,102,579)
+  await click(phone,102,617)
+  await click(phone,308,351)
+  await shot(phone,'rtc-cooldown')
+  await click(phone,231,620,1100)
+  await phone.waitForFunction(()=>probe.sent.some(v=>v.kind==='table' && v.cooldown===5000))
   await laptop.setViewportSize({width:360,height:800})
   await laptop.waitForTimeout(790)
+  await click(laptop,252,154)
+  await shot(laptop,'rtc-settings-guest')
+  await click(laptop,175,615)
   await type(laptop,140,501,'Draw a cat.')
   await click(laptop,175,743)
   await phone.waitForFunction(()=>probe.sent.some(v=>v.kind==='table' && v.rows[1]?.ready))
@@ -106,8 +112,71 @@ async function run() {
   await phone.waitForFunction(()=>probe.sent.some(v=>v.kind==='table' && v.rows[1]?.last>0))
   await phone.waitForTimeout(980)
   await shot(phone,'rtc-score')
+  if (process.argv.includes('--shop')) await exerciseShop(phone,laptop)
   assert.deepEqual(errors,[])
   console.log('Two processes, compact code, private votes and a direct roll after signaling closed passed')
+}
+
+async function exerciseShop(host,guest) {
+  // Only the real UI generates commands. Observe the tables the host sends
+  // over the data channel, including the rejected buyer's eventual retry.
+  const state = ()=>host.evaluate(()=>probe.sent.filter(v=>v.kind==='table').at(-1))
+  async function savePoints(p,seat) {
+    for(let i=0;i<40;i++){
+      const row=(await state()).rows[seat]
+      if(row.spinning){await p.waitForTimeout(600);continue}
+      if(row.outcome && row.points>=5){
+        assert.equal(row.bucks,0,'Auto-exchanged points')
+        await click(p,87,61,1200)
+        await shot(p,'wallet-'+seat)
+        return
+      }
+      if(row.outcome) await click(p,175,733,900)
+      else if(!row.target) await click(p,174,480,1650)
+      else if(row.total>0 && (row.total>=5 || row.target-row.total<6)) await click(p,252,736,1150)
+      else await click(p,93,738,1560)
+    }
+    throw new Error('Could not bank enough points for a ticket')
+  }
+  await savePoints(guest,1)
+  await savePoints(host,0)
+  const before = await state()
+  await click(guest,180,297,1120)
+  let sold = await state()
+  assert.equal(sold.rows[1].points,0)
+  assert.equal(sold.rows[1].bucks,before.rows[1].points*2)
+  assert.equal(sold.purchases,0)
+  await click(guest,97,655,550)
+  await host.waitForFunction(()=>probe.sent.some(v=>v.kind==='table' && v.purchases===1))
+  await shot(host,'other-sale')
+  await click(host,179,297,600)
+  await click(host,98,658,260)
+  await shot(host,'trade-during-delay')
+  sold=await state()
+  assert.equal(sold.purchases,1,'Host bypassed the lock')
+  assert.equal(sold.rows[1].tickets,before.rows[1].tickets+1)
+  assert.equal(sold.rows[1].bucks,before.rows[1].points*2-10)
+  assert.equal(sold.rows[0].bucks,before.rows[0].points*2,'Trading blocked during a sale')
+  assert.equal(sold.rows[0].tickets,before.rows[0].tickets)
+  assert(sold.remaining>0 && sold.remaining<5000,'Expected one running countdown')
+  await host.waitForTimeout(5150)
+  await shot(host,'shop-reopened')
+  await click(host,98,658,740)
+  const retry=await state()
+  assert.equal(retry.purchases,2)
+  assert.equal(retry.rows[0].tickets,before.rows[0].tickets+1)
+  assert.equal(retry.rows[0].bucks,before.rows[0].points*2-10)
+  await shot(guest,'guest-locked')
+  await click(guest,181,738,820)
+  await click(guest,171,482,1500)
+  const active=(await state()).rows[1]
+  assert(active.target>=4 && active.target<=25)
+  await click(guest,87,61,850)
+  await click(guest,180,737,910)
+  const resumed=(await state()).rows[1]
+  assert.deepEqual(resumed,active,'Shop consumed an active ticket')
+  await shot(guest,'guest-return')
+  console.log('Two live shoppers, manual trades, shared pause in both directions and resume passed')
 }
 
 run().catch(e=>{console.error(e,errors);process.exitCode=1})

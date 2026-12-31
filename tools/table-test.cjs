@@ -54,7 +54,7 @@ async function run() {
       }
     })
     const host = await open(ctx)
-    await tap(host,277,585)
+    await tap(host,297,52)
     const solo = await host.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)
     assert.equal(solo.music,80)
     assert.equal(solo.dark,false)

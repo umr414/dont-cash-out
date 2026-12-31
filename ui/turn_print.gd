@@ -8,6 +8,7 @@ const PERFECT := preload("res://art/cels/perfect.png")
 const CASHED := preload("res://art/cels/cashed.png")
 
 var ledger: Ledger
+var guided := false
 var _stock := 0
 var _stock_alpha := 1.0
 var frame := 0
@@ -131,7 +132,8 @@ func fade_score(value: float) -> void:
 
 func _draw() -> void:
 	if not card:
-		_scratch()
+		if not guided:
+			_scratch()
 		return
 	Ink.panel(self, target_rect, Ink.BLUE, 7, 3.25, 0, frame)
 	Ink.words(self,target_rect.grow(-4),"TARGET %s" % card.target,roundi((25 if ledger is MatchHand else 30)*_layout.compact))
@@ -145,7 +147,8 @@ func _draw() -> void:
 	if live:
 		Ink.words(self,score_rect,str(card.total),int(score_rect.size.y * 1.015),Ink.DISPLAY,ink)
 		_rays(score_rect.get_center(),82)
-		_live(ink)
+		if not guided:
+			_live(ink)
 	else:
 		var both := "%s / %s" % [card.total,card.target]
 		Ink.words(self,score_rect.grow(-8),both,int(score_rect.size.y*.86),Ink.DISPLAY,
@@ -175,6 +178,8 @@ func _scratch() -> void:
 		_wallet(info)
 		Ink.on_paper(self,info,"FIRST TO %s" % ledger.goal,23)
 		var hint := "Hard Mode locks banking at 6 to go." if ledger.hard else "Hit the target for double points."
+		if ledger.points:
+			hint = "Trade in the shop to win." if ledger.can_win_trade() else "Trade your points in the shop."
 		Ink.on_paper(self,Rect2(x,top+info.size.y+3*u,w,28*u),hint,16,Ink.BOLD)
 	else:
 		Ink.on_paper(self,Rect2(x,top,w,34*u),"HOW CLOSE CAN YOU GET?",24)
@@ -182,7 +187,10 @@ func _scratch() -> void:
 		Ink.on_paper(self,Rect2(x,top+59*u,w,25*u),"Go over and you get nothing.",18,Ink.BODY)
 	Ink.on_paper(self,Rect2(x,lower,w,32*u),"Swipe or tap the silver patch.",20,Ink.BOLD)
 	var plural := "TICKET" if _stock == 1 else "TICKETS"
-	Ink.words(self,Rect2(x,stock,w,29*u),"%s %s LEFT" % [Ink.number(_stock),plural],18,Ink.DISPLAY,Ink.text_color(_stock_alpha))
+	var count := "%s %s LEFT" % [Ink.number(_stock),plural]
+	if ledger is MatchHand:
+		count = "%s PTS  ·  " % Ink.number(ledger.points) + count
+	Ink.words(self,Rect2(x,stock,w,29*u),count,18,Ink.DISPLAY,Ink.text_color(_stock_alpha))
 
 
 func _wallet(box: Rect2) -> void:
@@ -234,6 +242,8 @@ func _result() -> void:
 		loc.y += clampf((49 - tray_rect.size.y + dims.y) / 2, 0.0, 9.0)
 		_fan(Vector2(loc.x, loc.y - dims.y * .395), -PI/2, .89)
 	Ink.cel(self,art,Rect2(loc - dims/2,dims),frame)
+	if guided:
+		return
 	Ink.on_paper(self,Rect2(_layout.right, distance_rect.position.y-4, _layout.width, distance_rect.size.y+4),copy,roundi(38*_layout.compact))
 	var n := ledger.tickets
 	var next := "1 TICKET LEFT" if n == 1 else "%s TICKETS LEFT" % Ink.number(n)
@@ -244,6 +254,10 @@ func _result() -> void:
 			next = "Goal reached"
 		elif ledger.receipt != "":
 			next = ledger.receipt
+		elif ledger.can_win_trade():
+			next = "Trade for %s bucks to win." % Ink.number(ledger.points * Ledger.RATE)
+		else:
+			next = "%s PTS  ·  " % Ink.number(ledger.points) + next
 	Ink.on_paper(self,_hint,next,18,Ink.BOLD)
 
 

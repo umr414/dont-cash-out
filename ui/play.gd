@@ -16,6 +16,7 @@ func build() -> void:
 	add_child(body)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	print_layer.ledger = ledger
+	print_layer.guided = guided
 	body.add_child(print_layer)
 	body.add_child(tray)
 	tray.landed.connect(_land)
@@ -27,6 +28,8 @@ func build() -> void:
 		opponent.tapped.connect(cue.emit.bind("paper"))
 		add_child(opponent)
 	header(LOGO)
+	if ledger is MatchHand:
+		button("Shop","Shop",Ink.YELLOW,0,_shop,"shop","",true)
 	var roll := button("Roll","ROLL",Ink.RED,44,Callable())
 	roll.instant_down = true
 	for control: BaseButton in [roll, tray]:
@@ -90,6 +93,8 @@ func _setup(where: View) -> void:
 	tray.visible = live
 	tray.stage.wobble = ledger.ink_moves() and live
 	buttons.Next.visible = where == View.RESULT
+	if ledger is MatchHand:
+		buttons.Shop.visible = not ledger.finished()
 	match where:
 		View.SCRATCH:
 			patch = ScratchPad.new()
@@ -104,6 +109,8 @@ func _setup(where: View) -> void:
 		View.RESULT:
 			if ledger is MatchHand and ledger.finished():
 				buttons.Next.label("WATCH TABLE" if ledger.hearts == 0 else "FINISH")
+			elif ledger is MatchHand and ledger.can_win_trade():
+				buttons.Next.label("TRADE TO WIN")
 			else:
 				buttons.Next.label("NEXT TICKET" if ledger.tickets > 0 else "GO TO SHOP")
 	print_layer.read()
@@ -200,9 +207,17 @@ func _bank() -> void:
 		_switch(View.RESULT)
 
 
+func _shop() -> void:
+	if ledger is MatchHand and not ledger.finished() and not _rolling:
+		go("match_shop")
+
+
 func _next() -> void:
 	if ledger is MatchHand and ledger.finished():
 		panel_requested.emit("standings")
+		return
+	if view == View.RESULT and ledger is MatchHand and (ledger.tickets == 0 or ledger.can_win_trade()):
+		_shop()
 		return
 	if view != View.RESULT or not ledger.dismiss_result():
 		return

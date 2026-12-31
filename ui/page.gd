@@ -11,6 +11,7 @@ const LOGO := preload("res://art/cels/logo.png")
 var ledger: Ledger
 var party: TableSession
 var locked := false
+var guided := false
 var frame := 0
 var buttons: Dictionary[String, Press] = {}
 var grid: GameLayout
@@ -127,11 +128,13 @@ func sync_mute() -> void:
 
 
 func heading() -> void:
-	Ink.cel(self, _heading, _title_rect, frame, header_alpha)
+	if not guided:
+		Ink.cel(self, _heading, _title_rect, frame, header_alpha)
 
 
 func header_center() -> Vector2:
-	return Vector2(size.x * .5 - (0 if grid.wide else 25), buttons.Settings.get_rect().get_center().y)
+	var centered := grid.wide or (_heading != null and buttons.has("Shop"))
+	return Vector2(size.x * .5 - (0 if centered else 25), buttons.Settings.get_rect().get_center().y)
 
 
 func header_layout() -> void:
@@ -145,10 +148,18 @@ func header_layout() -> void:
 	place(buttons.Back if _heading else buttons.Audio, Rect2(inset, center - 25, button_side, 50))
 	place(buttons.Settings, Rect2(size.x - inset - 100, center - 25, button_side, 50))
 	place(buttons.Help, Rect2(size.x - inset - 50, center - 25, button_side, 50))
+	if guided:
+		for key in ["Back", "Settings", "Help"]:
+			buttons[key].hide()
+		return
 	if not _heading:
 		return
 	var ratio := 320.0 / 152 if _heading == LOGO else 260.0 / 98
 	var limit := grid.y(68, .095) if grid.wide else grid.y(89 if _heading == LOGO else 78, .04)
 	var middle := header_center().x
-	var available := minf(240, size.x - 2 * inset - 158)
+	var room := size.x - 2 * inset - 158
+	if buttons.has("Shop"):
+		place(buttons.Shop, Rect2(inset + button_side, center - 25, button_side, 50))
+		room -= button_side
+	var available := minf(240, room)
 	_title_rect = GameLayout.contain(Rect2(middle - available/2, center - limit/2, available, limit), ratio)

@@ -12,19 +12,61 @@ var _celebrate := false
 var _exchange: Rect2
 var _drawing: Rect2
 var _price: Rect2
+var _match := false
+var _tenths := 0
+var _quoted := 0
 
 
 func build() -> void:
 	header(preload("res://art/cels/shop.png"))
+	_match = ledger is MatchHand
+	if _match:
+		party.shop_settled.connect(_settled)
+		party.changed.connect(_watch_timer)
+		_tenths = ceili(party.shop_wait_ms() / 100.0)
 	wallet.ledger = ledger
 	add_child(wallet)
 	button("Trade", "TRADE ALL", Ink.BLUE, 26, _trade)
 	button("One", "BUY 1", Ink.YELLOW, 26, _buy.bind(1), "", "%d BUCKS" % Ledger.PRICE)
 	button("Five", "BUY 5", Ink.YELLOW, 26, _buy.bind(5), "", "%d BUCKS" % (Ledger.PRICE * 5))
 	button("Free", "FREE TICKET", Ink.YELLOW, 29, _claim, "ticket")
-	button("Play", "PLAY", Ink.RED, 32, go.bind("play"))
+	button("Play", "PLAY", Ink.BLUE if guided else Ink.RED, 32, _play)
 	_update()
 	_feedback = _default_feedback()
+
+
+func _play() -> void:
+	if not _match:
+		go("play")
+		return
+	if party.shop_pending == "" and ledger.can_play():
+		if ledger.card and not ledger.playing():
+			ledger.dismiss_result()
+		go("match")
+
+
+func back() -> void:
+	if not _match:
+		super.back()
+	elif party.shop_pending == "":
+		go("match")
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _match and _tenths:
+		_watch_timer()
+
+
+func _watch_timer() -> void:
+	var left := ceili(party.shop_wait_ms() / 100.0)
+	if left == _tenths:
+		return
+	var toggle := not left or not _tenths
+	_tenths = left
+	if toggle:
+		_sync_buttons()
+	queue_redraw()
 
 
 func layout() -> void:
@@ -41,9 +83,10 @@ func layout() -> void:
 	if grid.wide:
 		var lane := grid.lane()
 		var center := lane.get_center().y
-		balances = center - 102*u
-		rate = center - 5*u
-		trade = center + 36*u
+		var offset := -26*u if guided else 0.0
+		balances = center - 102*u + offset
+		rate = center - 5*u + offset
+		trade = center + 36*u + offset
 		var content_height := minf(lane.size.y, 376)
 		paint = center - content_height / 2
 		buy = center + content_height / 2 - 152*u
@@ -59,7 +102,9 @@ func layout() -> void:
 
 
 func _default_feedback() -> String:
-	if ledger.needs_free_ticket():
+	if _match and ledger.can_win_trade():
+		return "Trade your points to win."
+	if not _match and ledger.needs_free_ticket():
 		return "Out of tickets? This one’s free."
 	if ledger.tickets == 0 and not ledger.playing():
 		if ledger.bucks < Ledger.PRICE:
@@ -68,24 +113,54 @@ func _default_feedback() -> String:
 	return "1 TICKET  =  %d BUCKS" % Ledger.PRICE
 
 
+func _sync_buttons() -> void:
+	var idle := not _match or party.shop_pending == ""
+	var open := idle and _tenths == 0 and (not guided or ledger.tickets == 0)
+	buttons.One.enable(open and ledger.bucks >= Ledger.PRICE)
+	buttons.Five.enable(open and ledger.bucks >= Ledger.PRICE * 5)
+	buttons.Trade.enable(idle and ledger.points > 0)
+	buttons.Play.enable(idle and ledger.can_play())
+	if guided:
+		buttons.Play.visible = ledger.tickets > 0
+
+
 func _update(animate := false) -> void:
-	var free := ledger.needs_free_ticket()
+	var free := not _match and ledger.needs_free_ticket()
 	buttons.One.visible = not free
 	buttons.Five.visible = not free
 	buttons.Free.visible = free
-	buttons.One.enable(ledger.bucks >= Ledger.PRICE)
-	buttons.Five.enable(ledger.bucks >= Ledger.PRICE * 5)
-	buttons.Trade.enable(ledger.points > 0)
+	_sync_buttons()
 	var trade := "TRADE ALL"
 	if ledger.points:
 		trade = "GET %s BUCKS" % Ink.number(ledger.points * Ledger.RATE)
 	buttons.Trade.label(trade, "", "cash", animate)
-	buttons.Play.enable(ledger.can_play())
-	buttons.Play.label("RESUME" if ledger.playing() else "PLAY")
+	buttons.Play.label("GOT IT" if guided else ("RESUME" if ledger.playing() else "PLAY"))
 	queue_redraw()
 
 
+func _order(verb: String) -> void:
+	_quoted = ledger.points * Ledger.RATE
+	if party.request_order(verb):
+		_sync_buttons()
+
+
+func _settled(verb: String, accepted: bool) -> void:
+	_watch_timer()
+	_update(accepted)
+	if not accepted:
+		_say("Someone bought first. Try again.")
+		return
+	cue.emit("coin")
+	if verb == "trade":
+		_say("+%s BUCKS" % Ink.number(_quoted))
+	else:
+		_say("+1 TICKET" if verb == "buy1" else "+5 TICKETS")
+
+
 func _trade() -> void:
+	if _match:
+		_order("trade")
+		return
 	var before := ledger.peak
 	var bucks := ledger.trade()
 	if bucks == 0:
@@ -104,6 +179,9 @@ func _claim() -> void:
 
 
 func _buy(quantity: int) -> void:
+	if _match:
+		_order("buy1" if quantity == 1 else "buy5")
+		return
 	if ledger.buy(quantity):
 		cue.emit("coin")
 		_update(true)
@@ -136,6 +214,9 @@ func _fade(alpha: float) -> void:
 func _draw() -> void:
 	heading()
 	Ink.on_paper(self,_exchange,"1 POINT  =  %d BUCKS" % Ledger.RATE,20)
+	if guided:
+		_draw_practice_art()
+		return
 	var scale_factor := 1.0 + (1.0 - _opacity) * .08 if ledger.motion else 1.0
 	var ink := Ink.text_color()
 	ink.a = _opacity
@@ -144,4 +225,32 @@ func _draw() -> void:
 	var bounds := GameLayout.contain(_drawing, cell.x / cell.y).size * scale_factor
 	draw_texture_rect_region(illustration, Rect2(_drawing.get_center() - bounds/2, bounds),
 		Rect2(Vector2(frame * cell.x,0), cell).grow(-1), Color(1,1,1,_opacity if _celebrate else 1.0))
-	Ink.words(self, _price, _feedback, 20, Ink.DISPLAY, ink)
+	if _match and _tenths:
+		var span := _price.size.x * .69
+		var origin := _price.get_center() + Vector2(-span * .5, _price.size.y * .55)
+		var ratio := minf(1.0, _tenths * 100.0 / maxi(1, party.cooldown_ms))
+		draw_line(origin, origin + Vector2(span, 0), Ink.SILVER, 4)
+		draw_line(origin, origin + Vector2(span * ratio, 0), Ink.RED, 4)
+		Ink.on_paper(self, _price, "BUY IN %.1fs" % (_tenths * .1), 20)
+	elif _match and party.shop_pending != "":
+		Ink.on_paper(self, _price, "CHECKING WITH HOST", 18)
+	else:
+		Ink.words(self, _price, _feedback, 20, Ink.DISPLAY, ink)
+
+func _draw_practice_art() -> void:
+	var top := _drawing.position.y
+	var bottom := buttons.One.position.y
+	if ledger.tickets:
+		bottom = buttons.Play.position.y - 157
+	elif grid.wide:
+		if not ledger.points:
+			return
+	elif ledger.points:
+		top += 84 * grid.compact
+	else:
+		bottom -= 90 * grid.compact
+	if bottom - top < 59:
+		return
+	var box := Rect2(_drawing.position.x,top,_drawing.size.x,bottom-top).grow(-7)
+	var cell := STACK.get_size() / Vector2(3,1)
+	Ink.cel(self, STACK, GameLayout.contain(box, cell.x/cell.y), frame)

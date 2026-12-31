@@ -6,7 +6,7 @@ extends RefCounted
 const DIGITS := "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 const PORT := 41480
 const PAGE_PORT := PORT + 1
-const WEB_GAME := "https://umr414.github.io/dont-cash-out/nearby/#"
+const WEB_GAME := "https://umr414.github.io/dont-cash-out/nearby-shop/#"
 
 
 static func compact(value: String) -> String:

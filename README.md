@@ -1,6 +1,6 @@
 # Don't Cash Out! · Multiplayer snapshot
 
-[Play the multiplayer snapshot](https://umr414.github.io/dont-cash-out/nearby/) · [Stable 1.0](https://github.com/umr414/dont-cash-out/releases/tag/v1.0.0)
+[Play the multiplayer snapshot](https://umr414.github.io/dont-cash-out/nearby-shop/) · [Stable 1.0](https://github.com/umr414/dont-cash-out/releases/tag/v1.0.0)
 
 Roll toward the number on your ticket, bank a safe payout or hit the target exactly for double. In Nearby, race up to three friends for bucks. The winner sets a dare for everyone else, including anyone who ran out of hearts. Anyone can pass.
 
@@ -15,7 +15,7 @@ This branch is for multiplayer experiments. The Android snapshot by [umr414](htt
 
 ## Play together
 
-**Phone and laptop, both in a browser.** Open the [web preview](https://umr414.github.io/dont-cash-out/nearby/) on each device. Choose **Multiplayer** and enter different names. On one device, tap **Host Web Room**. On the other, choose **Join Table**, enter the seven-character code without spaces and confirm. You can also tap the host’s code and scan the QR. Keep the host in the foreground.
+**Phone and laptop, both in a browser.** Open the [web preview](https://umr414.github.io/dont-cash-out/nearby-shop/) on each device. Choose **Multiplayer** and enter different names. On one device, tap **Host Web Room**. On the other, choose **Join Table**, enter the seven-character code without spaces and confirm. You can also tap the host’s code and scan the QR. Keep the host in the foreground.
 
 **Offline with an Android host.** Connect to the same trusted Wi-Fi network or hotspot. In **Cash Out Nearby**, choose **Multiplayer**, enter a name and tap **Host Table**. Friends with the app can enter the six- or eight-character code under **Join Table**. For a browser guest, tap the host’s code and scan the QR or open the displayed local URL. The phone serves the game. This works without internet.
 
@@ -23,9 +23,11 @@ This branch is for multiplayer experiments. The Android snapshot by [umr414](htt
 
 Web rooms use [PeerJS Cloud](https://peerjs.com/server/cloud) and Google STUN for setup. Game messages travel directly between devices. Some networks block direct connections. If a web room won’t connect, try the same Wi-Fi or the offline Android option. [Rules, privacy and connection details](docs/nearby.md)
 
+**Shop.** Tap the storefront beside the back arrow to trade your points for bucks. Only bucks count toward the goal. Buy one ticket for 10 bucks or five for 50. Each purchase pauses buying for everyone for one second by default. Trading stays open. The host can change the delay in **Match Settings** from 0 to 5 seconds in half-second steps.
+
 ## Play solo
 
-On your first visit, **How to Play** opens automatically. **Try It** gives you a free practice ticket. **Got It** skips straight to the title. Use **?** on any screen to practice again, even during a run. Practice never spends tickets or changes your records.
+A fresh save starts with a free practice round. Follow the red arrows to scratch, roll, cash out, trade your points and buy another ticket. Take 5 points or risk another roll for an exact hit. Tap **Skip** at any time. Use **? → Try It** to replay the lesson, even during a run. Your tickets, wallet, active card and records are safe.
 
 1. Scratch or tap the foil to reveal a number from 4 through 25. Your first touch spends one ticket and locks that target.
 2. Tap **Roll**. Hold or tap again while the die spins to keep it moving. Once the top face starts to settle, that throw is locked. It adds one number to your total.

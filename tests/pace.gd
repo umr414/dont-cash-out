@@ -1,7 +1,8 @@
 extends SceneTree
 ## Planning estimates, not telemetry. Vary only the rule and player count.
 ## Allow 3.25 s per ticket for scratch, reading and navigation, plus 1.35 s
-## per roll for animation and decision time. No holds or interruptions.
+## per roll, 2.0 s to open the shop and trade, 1.0 s to buy a bundle.
+## No holds or interruptions. Excludes contested purchases.
 
 const SAMPLES := 500
 
@@ -45,5 +46,11 @@ func _race(deck_seed: int, roll_seed: int, hard: bool, goal: int) -> Dictionary:
 			hand.roll()
 			hand.land()
 			seconds += 1.35
+		if not hand.finished() and (hand.tickets == 0 or hand.can_win_trade()):
+			hand.trade()
+			seconds += 2.0
+			if not hand.finished():
+				hand.buy(5 if hand.bucks >= Ledger.PRICE * 5 else 1)
+				seconds += 1.0
 		hand.dismiss_result()
 	return {"seconds":seconds,"out":hand.hearts == 0}

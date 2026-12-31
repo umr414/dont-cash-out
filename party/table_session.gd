@@ -4,13 +4,14 @@ extends Node
 ## never passed here. A peer can send actions but cannot submit a score.
 
 signal changed
+signal shop_settled(verb: String, accepted: bool)
 signal stopped(reason: String)
 signal refused(reason: String)
 
 enum Phase { OFF, CONNECTING, LOBBY, PLAYING, FINAL }
 const HOST := TableLink.HOST
-# Don't mix builds that disagree about who takes the winning dare.
-const VERSION := 3
+# Earlier builds automatically spent points and bought tickets.
+const VERSION := 4
 const GONE := "Table closed. No dare this time."
 const NO_ROOM := "Check the code and game version."
 const WEB_TIMEOUT := 90000
@@ -35,6 +36,11 @@ var hard := false
 var lives := true
 var goal := MatchHand.DEFAULT_GOAL
 var revision := 0
+var cooldown_ms := TableRules.DEFAULT_COOLDOWN
+var shop_pending := ""
+var _sales := 0
+var _opens_at := 0
+var _order := 0
 var _rules: TableRules
 var _last_heard := {}
 var _ping_at := 0
@@ -74,9 +80,9 @@ func ready_to_start() -> bool:
 	return hosting() and _rules != null and _rules.can_deal()
 
 
-func configure(target: int, use_lives: bool, hard_mode: bool) -> void:
+func configure(target: int, use_lives: bool, hard_mode: bool, delay_ms := TableRules.DEFAULT_COOLDOWN) -> void:
 	if hosting() and phase == Phase.LOBBY:
-		_rules.configure(target, use_lives, hard_mode)
+		_rules.configure(target, use_lives, hard_mode, delay_ms)
 		_publish()
 
 
@@ -230,6 +236,60 @@ func _take_action(sender: int, verb: String) -> void:
 		_publish()
 
 
+func shop_wait_ms() -> int:
+	return maxi(0, _opens_at - Time.get_ticks_msec())
+
+
+func request_order(verb: String) -> bool:
+	if phase != Phase.PLAYING or not hand or hand.finished() or hand.pending \
+			or shop_pending != "" or verb not in TableRules.SHOP_ACTIONS:
+		return false
+	if verb == "trade":
+		if hand.points == 0:
+			return false
+	elif shop_wait_ms() or hand.bucks < Ledger.PRICE * (1 if verb == "buy1" else 5):
+		return false
+	_order = int(mine().order) + 1
+	shop_pending = verb
+	if hosting():
+		_take_order(HOST, verb, _order)
+	else:
+		link.send(HOST, {"kind":"order", "verb":verb, "serial":_order})
+	return true
+
+
+func _take_order(sender: int, verb: String, serial: int) -> void:
+	if phase != Phase.PLAYING:
+		return
+	if _rules.order(sender, verb, serial):
+		_publish()
+	elif sender == HOST:
+		_refresh(_rules.snapshot())
+	else:
+		# A second buyer can tap before seeing the shared timer. Reply only
+		# to that player. A refused order never charges their wallet.
+		link.send(sender, _rules.snapshot())
+
+
+func _read_shop(data: Dictionary) -> void:
+	cooldown_ms = int(data.cooldown)
+	var until := Time.get_ticks_msec() + int(data.remaining)
+	# Each machine has its own monotonic clock. Later score updates may
+	# shorten a countdown but must never restart a sale's original timer.
+	_opens_at = until if int(data.purchases) != _sales else mini(until, _opens_at)
+	_sales = int(data.purchases)
+	if shop_pending == "":
+		return
+	var row := mine()
+	if row.get("order") != _order:
+		return
+	var confirmed := shop_pending
+	shop_pending = ""
+	if row.accepted:
+		hand.apply_balance(row)
+	shop_settled.emit(confirmed, row.accepted)
+
+
 func _publish() -> void:
 	var data := _rules.snapshot()
 	for row in _rules.rows:
@@ -250,6 +310,7 @@ func _refresh(data: Dictionary) -> void:
 	goal = int(data.goal)
 	lives = data.lives
 	revision = int(data.revision)
+	_read_shop(data)
 	if data.started and not at_stakes():
 		link.seal()
 	phase = Phase.FINAL if data.finished else (Phase.PLAYING if data.started else Phase.LOBBY)
@@ -315,6 +376,10 @@ func _client_message(sender: int, data: Dictionary) -> void:
 				_publish()
 		"reveal":
 			_reveal(sender, data.get("line"))
+		"order":
+			if data.get("verb") is String and data.verb in TableRules.SHOP_ACTIONS \
+					and TableRules._whole(data.get("serial"), 1000000):
+				_take_order(sender, data.verb, int(data.serial))
 		"act":
 			if data.get("verb") is String and data.verb.length() <= 8:
 				_take_action(sender, data.verb)
@@ -419,4 +484,9 @@ func leave() -> void:
 	goal = MatchHand.DEFAULT_GOAL
 	lives = true
 	revision = 0
+	cooldown_ms = TableRules.DEFAULT_COOLDOWN
+	shop_pending = ""
+	_order = 0
+	_sales = 0
+	_opens_at = 0
 	winner = 0
