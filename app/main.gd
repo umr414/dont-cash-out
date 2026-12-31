@@ -5,9 +5,14 @@ const HOME := preload("res://ui/home.gd")
 const SHOP := preload("res://ui/shop.gd")
 const INVENTORY := preload("res://ui/inventory.gd")
 const PLAY := preload("res://ui/play.gd")
+const LOBBY := preload("res://ui/lobby.gd")
+const RESULTS := preload("res://ui/results.gd")
+const TABLE_SHEET := preload("res://ui/table_sheet.gd")
+const MATCH_SETTINGS := preload("res://ui/match_options.gd")
 const DOTS := preload("res://art/icons/dots.png")
 
 var store := WalletStore.new()
+var party := TableSession.new()
 var ledger: Ledger
 var page: Page
 var audio := Foley.new()
@@ -33,6 +38,10 @@ func _ready() -> void:
 	store.unavailable.connect(_warn)
 	add_child(audio)
 	add_child(music)
+	add_child(party)
+	party.changed.connect(_route_table)
+	party.stopped.connect(_table_closed)
+	set_process(false)
 	ledger.preferences_changed.connect(_preferences)
 	_preferences()
 	paper.name = "Paper"
@@ -40,20 +49,60 @@ func _ready() -> void:
 	add_child(paper)
 	resized.connect(_arrange)
 	_arrange()
-	_change("play" if ledger.card else "home")
+	var invited := false
+	if OS.has_feature("web"):
+		var guest := JavaScriptBridge.get_interface("cashNearby")
+		invited = guest and not str(guest.guestAddress()).is_empty()
+	_change("nearby" if invited else ("play" if ledger.card else "home"))
+
+
+func _route_table() -> void:
+	if party.at_stakes():
+		set_process(true)
+
+
+func _table_closed(reason: String) -> void:
+	if current == "nearby" and page.screen != LOBBY.Screen.TABLE and not changing and not page.locked:
+		page._refused(reason)
+		return
+	party.last_message = reason
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if changing:
+		return
+	var destination := current
+	match party.phase:
+		TableSession.Phase.OFF: destination = "nearby" if party.last_message != "" else "home"
+		TableSession.Phase.PLAYING: destination = "match"
+		TableSession.Phase.FINAL: destination = "results"
+	# A host can leave while everyone else is still writing a dare. Rebuild
+	# the lobby even if the destination has the same page name.
+	if destination != current or (destination == "nearby" and party.last_message != ""):
+		if dialog:
+			_close_dialog()
+			return
+		if current == "match" and page._rolling:
+			page.tray.release_hold()
+		_change(destination)
+	set_process(false)
 
 
 func _draw() -> void:
 	if not is_instance_valid(paper):
 		return
 	var wide := paper.position.x - _safe.position.x > 5 or paper.position.y - _safe.position.y > 5
-	draw_rect(Rect2(Vector2.ZERO, size), Ink.BLUE if wide else Ink.PAPER)
+	if current == "results":
+		draw_rect(Rect2(Vector2.ZERO, size), Ink.BLACK)
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Ink.BLUE if wide else Ink.sheet())
 	draw_set_transform(paper.position, 0.0, paper.scale)
 	var h := paper.size.y
 	if wide:
 		draw_rect(Rect2(3,4,paper.size.x,h), Ink.BLACK)
-	draw_rect(Rect2(0,0,paper.size.x,h), Ink.PAPER)
-	Ink.panel(self, Rect2(6,6,paper.size.x-12,h-12), Ink.PAPER, 5, 3.5)
+	draw_rect(Rect2(0,0,paper.size.x,h), Ink.sheet())
+	Ink.panel(self, Rect2(6,6,paper.size.x-12,h-12), Ink.sheet(), 5, 3.5)
 	draw_texture_rect(DOTS, Rect2(10,10,65,52), false)
 	draw_set_transform(paper.position + Vector2(paper.size.x-10,10) * paper.scale, 0, paper.scale * Vector2(-1,1))
 	draw_texture_rect(DOTS, Rect2(0,0,65,52), false)
@@ -89,6 +138,11 @@ func _arrange() -> void:
 
 
 func _preferences() -> void:
+	if Ink.dark != ledger.dark:
+		Ink.dark = ledger.dark
+		_reprint(self)
+	if party.hand:
+		party.hand.preferences(ledger)
 	$Halftone.visible = ledger.halftone
 	audio.set_level(ledger.effects * .01 if ledger.sound else 0.0)
 	music.set_level(ledger.music * .01 if ledger.sound else 0.0)
@@ -107,10 +161,19 @@ func _preferences() -> void:
 			page.refresh_ink()
 
 
+func _reprint(node: Node) -> void:
+	if node is Control:
+		node.queue_redraw()
+	for child in node.get_children():
+		if child is Control:
+			_reprint(child)
+
+
 func _change(where: String) -> void:
 	if changing:
 		return
 	changing = true
+	var curtain := current == "results"
 	if page:
 		if _reveal and _reveal.is_valid():
 			_reveal.kill()
@@ -122,20 +185,39 @@ func _change(where: String) -> void:
 		page.queue_free()
 	if where == "play" and not ledger.card and not ledger.can_play():
 		where = "shop"
+	if where == "match" and not party.hand:
+		where = "nearby"
 	current = where
+	queue_redraw()
+	if current == "results" or curtain:
+		music.cover(current == "results")
 	match where:
 		"shop": page = SHOP.new()
 		"inventory": page = INVENTORY.new()
 		"play": page = PLAY.new()
+		"nearby": page = LOBBY.new()
+		"match":
+			party.hand.preferences(ledger)
+			page = PLAY.new()
+		"results": page = RESULTS.new()
 		_: page = HOME.new()
 	page.name = where.capitalize()
-	page.ledger = ledger
+	page.party = party
+	page.ledger = party.hand if where == "match" else ledger
 	page.size = paper.size
 	page.modulate.a = 0
 	page.travel.connect(_change)
 	page.panel_requested.connect(_open_dialog)
 	page.cue.connect(_cue)
 	paper.add_child(page)
+	if curtain:
+		var black := ColorRect.new()
+		add_child(black)
+		black.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		black.color = Ink.BLACK
+		var open := Ink.transition(black)
+		open.tween_property(black,"modulate:a",0,.56)
+		open.tween_callback(black.queue_free)
 	_place_warning()
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("if(window.cashReady){window.cashReady(); window.cashReady=null}", true)
@@ -143,8 +225,8 @@ func _change(where: String) -> void:
 	# may already have started a scratch by the time the fade finishes.
 	changing = false
 	_reveal = Ink.transition(page)
-	_reveal.tween_property(page,"modulate:a",1.0,.205)
-	if current == "home" and not ledger.seen_help:
+	_reveal.tween_property(page,"modulate:a",1.0,.50 if curtain else .205)
+	if current == "home" and not ledger.seen_help and not curtain:
 		_open_dialog("help")
 
 
@@ -199,8 +281,17 @@ func _open_dialog(kind: String) -> void:
 	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	if kind == "settings":
 		dialog = preload("res://ui/settings.gd").new()
+		dialog.solo = current not in ["match", "results", "nearby"]
+	elif kind == "options":
+		dialog = MATCH_SETTINGS.new()
+		dialog.party = party
+	elif kind in ["invite", "standings", "leave"]:
+		dialog = TABLE_SHEET.new()
+		dialog.kind = kind
+		dialog.party = party
 	else:
 		dialog = preload("res://ui/guide.gd").new()
+		dialog.nearby = current in ["match", "nearby", "results"]
 	dialog.ledger = ledger
 	dialog.cue.connect(_cue)
 	dialog.done.connect(_close_dialog)
@@ -230,8 +321,13 @@ func _close_dialog(reset := false) -> void:
 	var fade := Ink.transition(dialog)
 	fade.tween_property(dialog, "modulate:a", 0, .16)
 	await fade.finished
+	var leave: bool = dialog is TABLE_SHEET and dialog.leaving
 	dialog.queue_free()
 	dialog = null
+	if leave:
+		party.leave()
+		_change("home")
+		return
 	if reset:
 		ledger.reset_progress()
 		_change("home")

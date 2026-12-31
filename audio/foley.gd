@@ -30,6 +30,16 @@ func _ready() -> void:
 	_sound("dice", [[0, .055, .52, .55, 5], [.035, .06, .43, .29, 4],
 			[.093, .05, .43, .47, 6], [.13, .051, .27, .38, 4],
 			[.188, .05, .42, .48, 5], [.22, .065, .28, .35, 4]])
+	_register("bleep", censor_tone())
+
+
+static func censor_tone() -> PackedFloat32Array:
+	var tone := PackedFloat32Array()
+	tone.resize(roundi(.53 * RATE))
+	for i in tone.size():
+		var edge := minf(1.0, mini(i,tone.size()-1-i) / (RATE*.008))
+		tone[i] = .27 * smoothstep(0,1,edge) * sin(TAU * 1000.0 * i / RATE)
+	return tone
 
 
 func _sound(key: String, hits: Array) -> void:
@@ -50,6 +60,10 @@ func _sound(key: String, hits: Array) -> void:
 				var angle: float = TAU * hit[5] * i / RATE
 				value = .73*sin(angle) + .23*sin(1.624*angle) + .09*low
 			samples[offset + i] += value * hit[2] * amp
+	_register(key, samples)
+
+
+func _register(key: String, samples: PackedFloat32Array) -> void:
 	var bytes := PackedByteArray()
 	bytes.resize(samples.size() * 2)
 	for i in samples.size():

@@ -7,11 +7,12 @@
   <meta name="author" content="umr414">
   <link rel="author" href="https://github.com/umr414">
   <meta name="description" content="Scratch a ticket. Roll as close to the target as you dare. Can you win 1,000 bucks?">
-  <title>Don't Cash Out!</title>
+  <title>Don't Cash Out! · Nearby preview</title>
   <style>
     * { box-sizing: border-box }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: black; touch-action: none }
     #canvas { display: block; outline: none; border: none }
+    input, textarea { font-size: 16px }
     #insets { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
     #load { position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; gap: 26px; background: #fef6dd; color: black; font: 700 16px/1.3 sans-serif; text-align: center; transition: opacity 240ms cubic-bezier(.65,0,.35,1) }
     #load img { width: min(60vw, 32vh, 260px); height: auto }
@@ -55,7 +56,58 @@
     </svg>
   </div>
   <script>
-    const saveKey = 'dont-cash-out.wallet.v1'
+    const saveKey = 'dont-cash-out.preview.wallet.v1'
+    // Android and browser guests share one WebSocket. Tabs use a local test channel.
+    window.cashNearby = (() => {
+      let channel, seat
+      const inbox = []
+      const close = () => {
+        if (channel) channel.close()
+        channel = null
+        inbox.length = 0
+      }
+      const send = (to, body) => channel?.postMessage({from: seat, to, body})
+      window.addEventListener('pagehide', () => {
+        if (channel) send(seat === 1 ? 0 : 1, '{"kind":"bye"}')
+        close()
+      })
+      return {
+        guestAddress() {
+          return location.protocol === 'http:' && location.port === '41481' ? location.hostname : ''
+        },
+        invitation() {
+          if (!this.guestAddress()) return ''
+          const raw = location.hash.slice(1)
+          return /^[A-Z2-9]{6,8}(?:[.][a-zA-Z0-9_%-]{1,40})?$/.test(raw) ? raw : ''
+        },
+        follow(url, nick) {
+          // A top-level navigation keeps the game and local socket on the same LAN.
+          const target = url + '.' + encodeURIComponent(nick)
+          if (window.top === window) location.assign(target)
+          else window.open(target, '_blank', 'noopener,noreferrer')
+        },
+        keyboardInset() {
+          const v = window.visualViewport
+          return v ? Math.max(0, (innerHeight - v.height) / innerHeight) : 0
+        },
+        open(code, id) {
+          close()
+          try {
+            seat = id
+            channel = new BroadcastChannel('dont-cash-out/preview-1/' + code)
+            channel.onmessage = event => {
+              const {from, to, body} = event.data || {}
+              if ((to === id || (to === 0 && from === 1)) && Number.isSafeInteger(from)
+                  && typeof body === 'string' && body.length <= 4096 && inbox.length < 192) {
+                inbox.push(from + ':' + body)
+              }
+            }
+            return true
+          } catch { return false }
+        },
+        send, close, take: () => inbox.shift() || ''
+      }
+    })()
     window.cashStorage = {
       read(backup) {
         try {
@@ -86,6 +138,11 @@
     try {
       const prefs = JSON.parse(cashStorage.read(false) || cashStorage.read(true) || '{}')
       if (prefs.halftone === false) el('paper').style.display = 'none'
+      if (prefs.dark === true) {
+        document.querySelector('meta[name="theme-color"]').content = '#212e46'
+        el('load').style.background = '#212e46'
+        el('load').style.color = 'white'
+      }
     } catch {}
     fitPaper()
     window.addEventListener('resize', fitPaper)
@@ -128,6 +185,7 @@
   <script src="$GODOT_URL" onerror="problem('The game could not load. Check your connection and try again.')"></script>
   <script>
     const config = $GODOT_CONFIG
+    config.experimentalVK = true
     if (typeof Engine !== 'undefined') {
       const missing = Engine.getMissingFeatures({threads: false})
       if (missing.length) {

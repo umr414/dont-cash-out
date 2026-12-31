@@ -29,7 +29,7 @@ function study(goal, policy) {
 
 for (const [name, policy] of Object.entries(policies)) {
   const avg = [0,0,0,0]
-  for (let i = 1; i <= 25; i++) study(i, policy).forEach((v,j) => avg[j] += v / 25)
+  for (let i = 4; i <= 25; i++) study(i, policy).forEach((v,j) => avg[j] += v / 22)
   const [points,rolls,hits,busts] = avg
   const net = points * 2 - 10
   console.log(name.padEnd(18), points.toFixed(2), 'pts,', rolls.toFixed(2),'rolls,',

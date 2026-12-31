@@ -9,6 +9,7 @@ signal panel_requested(kind: String)
 const LOGO := preload("res://art/cels/logo.png")
 
 var ledger: Ledger
+var party: TableSession
 var locked := false
 var frame := 0
 var buttons: Dictionary[String, Press] = {}

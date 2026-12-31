@@ -1,23 +1,34 @@
-# Don't Cash Out!
+# Don't Cash Out! · Nearby preview
 
-[Play in your browser](https://umr414.github.io/dont-cash-out/) · [Download the Android APK](https://github.com/umr414/dont-cash-out/releases/download/v1.0.0/DontCashOut.apk) · [How the game works](docs/game.md) · [Test plan](docs/qa.md)
+[Play the preview](https://umr414.github.io/dont-cash-out/nearby/) · [Android host APK](https://github.com/umr414/dont-cash-out/releases/download/v1.1.0-preview.1/DontCashOut-Nearby.apk) · [HTML game ZIP](https://github.com/umr414/dont-cash-out/releases/download/v1.1.0-preview.1/DontCashOut-Nearby-Web.zip) · [Stable 1.0](https://github.com/umr414/dont-cash-out/releases/tag/v1.0.0)
 
-**Version 1.0** is the first stable single-player release by [umr414](https://github.com/umr414). You can install the signed Android update over the 0.1.0 playtest and keep your progress.
-
-**Can you win 1,000 bucks?** Scratch a ticket, roll toward its target and decide whether to keep your points or risk them for double.
+Roll toward the number on your ticket, bank a safe payout or hit the target exactly for double. In Nearby, race up to three friends for bucks. Last place gets the winner’s dare and can always pass.
 
 <p>
-  <img src="docs/title.png" alt="Title, play, shop and inventory" width="24%">
-  <img src="docs/scratch.png" alt="Scratch the silver patch to activate a ticket" width="24%">
-  <img src="docs/decision.png" alt="Five away from the target with a choice to roll again or cash out" width="24%">
-  <img src="docs/perfect.png" alt="An exact hit pays twice the target" width="24%">
+  <img src="docs/nearby-home.png" alt="Preview title screen" width="24%">
+  <img src="docs/nearby-lobby.png" alt="Set the stakes in the lobby" width="24%">
+  <img src="docs/nearby-play.png" alt="Watch a rival's score on the blue ticket" width="24%">
+  <img src="docs/nearby-winner.png" alt="Winner's spotlight" width="24%">
 </p>
 
-## Play
+This experimental build by [umr414](https://github.com/umr414) installs alongside 1.0 and uses its own saves. The stable [single-player game](https://umr414.github.io/dont-cash-out/) remains available.
+
+## Play together
+
+1. Connect everyone to the same trusted Wi-Fi or phone hotspot. Keep the host app open.
+2. In the **Cash Out Nearby** Android app, select **Multiplayer**, enter your name and tap **Host Table**. Tap the room code to show the QR.
+3. Friends scan the QR with their phone camera to play in a browser, or enter the room code under **Join Table** in the Android preview. Open the QR link directly if an embedded browser blocks navigation.
+4. Choose the target and rules under **Match Settings**. Each player writes a short private dare, then taps **Ready**. Once all players are ready, the host taps **Start**.
+
+The default race is to 500 bucks. Hard Mode locks Cash Out with six or fewer to go and suggests 250 bucks. With Lives on, spending your last heart eliminates you. Last player standing also wins. [All multiplayer rules and connection details](docs/nearby.md)
+
+For a quick test on one device, open the preview in two tabs of the same browser. Use **Host in Tabs** in one and **Join Table** in the other. For separate devices use the Android host. No accounts or external game server are needed.
+
+## Play solo
 
 On your first visit, **How to Play** opens automatically. **Try It** gives you a free practice ticket. **Got It** skips straight to the title. Use **?** on any screen to practice again, even during a run. Practice never spends tickets or changes your records.
 
-1. Scratch or tap the foil to reveal a number from 1 through 25. Your first touch spends one ticket and locks that target.
+1. Scratch or tap the foil to reveal a number from 4 through 25. Your first touch spends one ticket and locks that target.
 2. Tap **Roll**. Hold or tap again while the die spins to keep it moving. Once the top face starts to settle, that throw is locked. It adds one number to your total.
 3. **Cash Out** banks your current total as points. Match the target exactly for twice its value. Go over and this ticket pays zero.
 4. In the **Shop**, trade all banked points for 2 bucks each. A ticket costs 10 bucks. Your first three are free.
@@ -33,7 +44,8 @@ The Android app plays offline in portrait on Android 7.0 or later with OpenGL ES
 
 Use the **gear** beside **?**. The game previews your changes as you drag.
 
-- Adjust **Sound effects** and **Music** separately. The speaker on the title screen mutes both. The original music loop starts quietly after the browser allows audio and softens under Help and Settings.
+- Adjust **Sound effects** and **Music** separately. The speaker on the title screen mutes both. Music starts at 80% on fresh saves and softens under open panels. Drag it to zero to silence only the music.
+- Use **Dark mode** to switch between ivory and slate paper on this device.
 - Set **Interface size** from 80% to 115%. The game fits the screen and switches to two columns in landscape. The settings panel stays in place while you adjust the size.
 - **Color halftone** adds a four-color print texture to the paper, artwork, buttons and die. Switch it off for the original flat fills.
 - Turn off **Line wobble** to keep the ink still. **Roll animation** controls the spinning die independently.
@@ -43,14 +55,15 @@ Use the **gear** beside **?**. The game previews your changes as you drag.
 
 Open `project.godot` in Godot **4.8 stable** with the Compatibility renderer, then run the main scene. The finished artwork is checked in. Node is only used for optional development tools.
 
-For the browser build install the matching Godot Web export templates. This command imports the project, checks the rules, physical throws, inputs and layouts, and exports to `builds/web`.
+For the browser build install the matching Godot Web export templates. This command imports the project, checks rules, physical throws, controls, layouts and four local peers, then exports to `builds/web` and packs the same game into `guest_web/` for Android.
 
 ```powershell
 ./tools/web.ps1 -Godot 'path/to/godot'
+./tools/bundle-web.ps1
 python -m http.server 8759 --bind 127.0.0.1 --directory builds/web
 ```
 
-Open [localhost](http://127.0.0.1:8759/). The [single-threaded Web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) needs WebAssembly and WebGL 2. The published build is on the `gh-pages` branch of this repository.
+The optional bundle command writes `builds/DontCashOut-Nearby-Web.zip` with `index.html` at the root. Open [localhost](http://127.0.0.1:8759/). The [single-threaded Web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) needs WebAssembly and WebGL 2. The published build is on the `gh-pages` branch of this repository.
 
 To rebuild the optional standalone preview, run `node tools/pack-local.cjs` after exporting. Open `builds/Dont Cash Out.html` in a current Chromium browser. This offline file has a separate save from GitHub Pages.
 
@@ -58,7 +71,7 @@ For the optional browser checks, run `npm ci`, `npx playwright install chromium`
 
 ### Build for Android
 
-Install the Godot 4.8 Android export templates, JDK 17 and Android SDK with Platform 36, Build Tools 36.1.0, platform tools and the latest command-line tools. Point Godot's Android editor settings at the JDK and SDK. Set `JAVA_HOME` and `ANDROID_HOME` to the same directories.
+Build the Web version first after any game changes. Install the Godot 4.8 Android export templates, JDK 17 and Android SDK with Platform 36, Build Tools 36.1.0, platform tools and the latest command-line tools. Point Godot's Android editor settings at the JDK and SDK. Set `JAVA_HOME` and `ANDROID_HOME` to the same directories.
 
 Use a private keystore outside the repository. Supply its path, alias and password through `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` and `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`. The key and store should use the same password. Run this in PowerShell 7 on Windows.
 
@@ -68,7 +81,7 @@ Use a private keystore outside the repository. Supply its path, alias and passwo
 
 The Android preset exports an unsigned staging file. The script checks the notices, aligns the APK, signs it and verifies the result before replacing `builds/android/DontCashOut.apk`. For updates, keep the same application ID and signing key and increment `version/code` in `export_presets.cfg`. The displayed version comes from `project.godot`.
 
-For the published game, the current signing certificate has subject `CN=umr414`. An [Android v3.1 signing lineage](https://source.android.com/docs/security/features/apksigning/v3-1) links it to the playtest. Android 13 and later see the current certificate. Devices on API 24 through 32 see the original one. To reproduce this rotation, supply `DCO_PREVIOUS_STORE` (the original single-key keystore), `DCO_PREVIOUS_PASSWORD` and `DCO_SIGNING_LINEAGE` alongside the current credentials. Other projects with a single signing key can omit all three. Keep both keys, their passwords and the lineage backed up outside the repository.
+The preview uses its own Android ID `com.umr414.dontcashout.preview` with a single `CN=umr414` signer. The [stable source](https://github.com/umr414/dont-cash-out/tree/v1.0.0) has separate instructions for its historical signing lineage.
 
 ## Project map
 
@@ -76,6 +89,7 @@ For the published game, the current signing certificate has subject `CN=umr414`.
 | --- | --- |
 | `app/` | Main scene, safe margins, navigation and page transitions |
 | `game/` | Standalone ticket rules, wallet transactions and save recovery |
+| `party/` | Race rules, per-player hands, private proposals, invites and local transport |
 | `ui/` | Responsive pages, practice, settings, shared buttons, sliders, text and foil mask |
 | `dice/` | Rigid body, collision tray, beveled mesh and unlit ink shaders |
 | `art/` | Printed animation strips, icons, fonts and font licenses |
@@ -86,4 +100,4 @@ For the published game, the current signing certificate has subject `CN=umr414`.
 
 ## Credits
 
-Made with [Godot Engine](https://godotengine.org/). See the [engine license](licenses/godot.txt) and [dependency notices](licenses/godot-dependencies.txt). The lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).
+Room invites use a [vendored QR generator](third_party/qr/) under its [MIT license](licenses/qr-generator.txt). Made with [Godot Engine](https://godotengine.org/). See the [engine license](licenses/godot.txt) and [dependency notices](licenses/godot-dependencies.txt). The lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).

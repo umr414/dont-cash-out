@@ -81,7 +81,7 @@ func fit(safe: Rect2) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0,0,0,.56))
 	draw_set_transform(content.position, 0.0, content.scale)
-	Ink.panel(self, Rect2(Vector2.ZERO, content.size), Ink.PAPER, 13, 3.6, 5)
+	Ink.panel(self, Rect2(Vector2.ZERO, content.size), Ink.sheet(), 13, 3.6, 5)
 	draw_set_transform(Vector2.ZERO)
 
 

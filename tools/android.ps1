@@ -56,10 +56,14 @@ function Invoke-CashOutAndroidExport {
 # Sign after export so the password stays off the command line. Replace the
 # previous release only after the new APK passes signature and alignment checks.
 try {
+    if (!(Test-Path -LiteralPath (Join-Path $root 'guest_web/index.pck.bytes'))) { throw 'Run tools/web.ps1 to build the LAN guest page first.' }
     Invoke-CashOutAndroidExport -Parameters @('--import')
     Invoke-CashOutAndroidExport -Parameters @('--export-release', 'Android', $unsigned)
     $entries = & $aapt list $unsigned
     if ($LASTEXITCODE) { throw 'Cannot inspect game package' }
+    foreach ($asset in Get-ChildItem -LiteralPath (Join-Path $root 'guest_web') -Filter '*.bytes') {
+        if ("assets/guest_web/$($asset.Name)" -notin $entries) { throw "Missing guest asset $($asset.Name)" }
+    }
     foreach ($source in @('licenses', 'art/fonts')) {
         foreach ($notice in (Get-ChildItem -LiteralPath (Join-Path $root $source) -Filter '*.txt')) {
             if ("assets/$source/$($notice.Name)" -notin $entries) { throw "Missing $($notice.Name)" }

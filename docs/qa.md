@@ -1,4 +1,20 @@
-# Test plan
+# Test plan for Nearby
+
+The preview uses its own save, package, page path and release. Check both local and hosted versions. Historical results at the end apply only to the earlier builds.
+
+## Multiplayer
+
+| Check | Expected |
+| --- | --- |
+| Install beside 1.0 | Both launch. The preview starts with a fresh wallet and asks for no game account. |
+| Host, QR and manual join | Same Wi-Fi or hotspot, Android app hosting. Android joins with a code. Browser loads the game from the phone. Wrong code, duplicate name and full lobby give a visible refusal. |
+| Rules | Guests can read the rules. Only the host can save them. Changes clear Ready votes. A player editing a proposal cannot start. |
+| Privacy | Inspect the Ready packet. No name or dare text is needed with that vote. Dares leave their devices only after a confirmed result. |
+| Finishing | Check a photo finish, last survivor, a tie for last, host leaving at the scores and a disconnect mid-game. Only a completed match reveals dares. |
+| End screens | Winner and time, standings, one losing dare at a time, winning dare, three stamps, final button alone, bleep and a gentle fade back to the title. |
+| Theme and sound | Fresh save starts in light mode with 80% music. Change only one player's preferences. Mute the music, reload and check the setting. Check the die, ink, locks, hearts and error messages in both themes. |
+
+## Solo and shared controls
 
 Run the tests in a disposable context. Never modify a player's save.
 
@@ -14,7 +30,7 @@ Run the tests in a disposable context. Never modify a player's save.
 | Ticket | Tap Play. Press and slowly swipe the grey patch. Repeat with one tap. | One ticket spent on contact, visible cut, new target, no second card until the run ends. |
 | Die | Tap Roll, tap the die, flick up, hold, tap rapidly, release, reload mid-air. | Spin starts on press. The old total stays visible while spinning. One throw adds one face. Shadow and all three ink frames fit. |
 | Landing | Press again as the face becomes readable and hold through the bounce. Tap again after landing. | Late input cannot restart or queue a throw. A new press works during the score fade. |
-| Interruptions | Move focus during a hold. Try with motion off and on a target of 1. | No stuck press, extra draw, premature receipt or double payout. |
+| Interruptions | Move focus during a hold. Try with motion off and on a target of 4. | No stuck press, extra draw, premature receipt or double payout. |
 | Rewards | Finish on, over and below the target. Repeat taps during the transition. | Receipt, points earned exactly once, correct next action. |
 | Economy | Trade all, buy one, buy five, try insufficient funds, reach 1,000 and continue. | Correct labels, wallet, lifetime stats, free ticket only when stuck. |
 | Resume | Return to title, enter the shop during a run and return. Refresh on scratch and receipt. | Same target and score, retained balances, no free re-roll or duplicate result. |
@@ -22,14 +38,18 @@ Run the tests in a disposable context. Never modify a player's save.
 | Layout | Check small, tall, desktop, landscape and cutouts. Rotate during a throw. | No overlapping controls or clipping. Lettering, halftones, palette and die remain consistent. |
 | Interaction | Use mouse, touch, keyboard, rapid presses and one-handed play. | Press depth, hover, no accidental double action or stuck input. |
 | Publishing | Load GitHub Pages fresh and compare deployed files with the local release. | Game available over HTTPS without an account. |
-| Android package | Verify signatures and alignment, inspect the manifest, check both adaptive icon layers at all densities. | The app launches in portrait, all ink fits the mask and no permissions are requested. |
+| Android package | Verify signatures and alignment, inspect the manifest, check both adaptive icon layers at all densities. | The app launches in portrait, all ink fits the mask and only the network permission is declared. |
 | Android lifecycle | Install on an empty emulator. Try practice, system Back, settings, scratch, roll and a cold launch during a run. | The wallet stays isolated from the browser. Settings and the active ticket survive relaunch. |
 
 ## Repeat the checks
 
 With Godot 4.8, use `./tools/web.ps1 -Godot 'path/to/godot'`. The build fails on script errors as well as nonzero engine exits. The tests use an independent save and leave the player’s wallet untouched.
 
-- `tests/rules.gd` runs 5,000 seeded tickets and checks all 1,950 possible combinations of a target, a lower total and a die face. It also exercises interrupted saves, invalid records, last-good fallback, trading and the milestone.
+- `tests/nearby.gd` connects four real Godot WebSocket peers over loopback. It also tests filtering, invalid data, Hard Mode, goal boundaries, rescues, lives, privacy, scoring and disconnects.
+- `tests/nearby_layout.gd` checks 100 window and scale combinations. It includes the name and dare fields, lobby, counter reels, lock icon, receipt controls, standings, invitation and match settings.
+- `tests/bridge_host.gd` runs a local host for browser testing after a Web export. Launch with `godot --headless --script tests/bridge_host.gd -- --four`, open the printed URL, choose a name, write a dare and tap Ready. Three native seats are present. One plays to a short target automatically.
+- `tests/pace.gd` simulates four race configurations. [Timing model](nearby.md#match-length).
+- `tests/rules.gd` runs 5,000 seeded tickets and checks all 1,950 possible combinations of a target (including old saves below 4), a lower total and a die face. It also exercises interrupted saves, invalid records, last-good fallback, trading and the milestone.
 - `tests/dice.gd` starts from each face and throws to each face in both directions for taps, holds and bursts. It checks the first 33 ms, tries to interrupt every readable frame, counts impacts and landings, measures the physical orientation before any corrective pose and checks the projection against the tray.
 - `tests/roll_input.gd` checks overlapping score fades, alternating between the button and the die, and losing focus mid-throw. It runs with motion on and off against an isolated wallet.
 - `tests/layout.gd` resizes the real controls through 20 viewport sizes and five interface scales. It checks bounds, overlap, scratch alignment, die input, controls and dialog fit with simulated safe margins.
@@ -40,12 +60,15 @@ After installing the tools as described in the README, run the following from th
 
 ```powershell
 node tools/web-test.cjs
-node tools/web-test.cjs https://umr414.github.io/dont-cash-out/
+node tools/table-test.cjs
+node tools/web-test.cjs https://umr414.github.io/dont-cash-out/nearby/
 node tools/pack-local.cjs
 node tools/web-test.cjs --offline
 ```
 
-## First Web playtest
+## Earlier single-player builds
+
+### First Web playtest
 
 The clean checkout exported successfully. The rules run reported 86,476 checks. All 72 physical throws landed on their selected faces. Local playthroughs covered Chromium, Firefox and WebKit. Chromium also ran the single-file version. The public site delivered all 16 requested files with the same contents as the export.
 

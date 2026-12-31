@@ -23,7 +23,7 @@ function card(i) {
       star(44,34,.76),star(253,34,.76)),
     box(32.5,59,233,119,K,0,9),box(36,62.5,226,112,I,0,6),
     g('translate(12 193) rotate(-90)',perforation(0,0,276,2.0)),
-    barcode(31,207,17),type('1 TO 25',194,207,72,17,K,'heavy'),
+    barcode(31,207,17),type('4 TO 25',194,207,72,17,K,'heavy'),
     e(149,215,4.6))
 }
 function foil() {

@@ -112,6 +112,9 @@ func _draw() -> void:
 	var label_ink := Ink.BLACK
 	label_ink.a = _opacity
 	draw_set_transform(center)
+	if badge == "lock":
+		Raffle.lock(self, Vector2.ZERO, minf(surface.size.y*.65,48), _opacity)
+		return
 	if plain:
 		draw_set_transform(center, 0, Vector2.ONE * (1.0 - depth * .09))
 		var icon: Texture2D = Ink.ICONS[badge]
@@ -133,6 +136,9 @@ func _draw() -> void:
 			Ink.words(self, Rect2(-width/2, -step+step*i, width, step), lines[i], point_size, Ink.DISPLAY, label_ink)
 	elif sub.is_empty():
 		Ink.words(self, Rect2(-width/2 + shift, -24, width, 48), title, point_size, Ink.DISPLAY, label_ink)
+	elif sub == "!@#$":
+		Ink.words(self,Rect2(-width/2,-32,width,42),title,point_size,Ink.DISPLAY,label_ink)
+		Ink.words(self,Rect2(-width/2,9,width,19),sub,14,Ink.BOLD,Color(label_ink,.63*_opacity))
 	else:
 		Ink.words(self, Rect2(-width/2, -29, width, 35), title, point_size, Ink.DISPLAY, label_ink)
 		Ink.words(self, Rect2(-width/2, 4, width, 23), sub, 16, Ink.BOLD, label_ink)

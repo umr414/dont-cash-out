@@ -8,6 +8,8 @@ const RED := Color("e1202d")
 const YELLOW := Color("edd600")
 const BLUE := Color("a0c5c6")
 const SILVER := Color("c5c4bc")
+const SLATE := Color("212e46")
+static var dark := false
 const BOLD := preload("res://art/fonts/Barlow-ExtraBold.ttf")
 const BODY := preload("res://art/fonts/Barlow-SemiBold.ttf")
 const DISPLAY := preload("res://art/fonts/LilitaOne-Regular.ttf")
@@ -22,6 +24,19 @@ const ICONS := {
 	"help": preload("res://art/icons/help.png"),
 	"settings": preload("res://art/icons/settings.png")
 }
+
+static func sheet() -> Color:
+	return SLATE if dark else PAPER
+
+
+static func text_color(opacity := 1.0) -> Color:
+	return Color(Color.WHITE if dark else BLACK, opacity)
+
+
+static func on_paper(canvas: CanvasItem, rect: Rect2, text: String, px: int,
+		font: Font = DISPLAY, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	words(canvas,rect,text,px,font,text_color(),align)
+
 
 static func words(canvas: CanvasItem, rect: Rect2, text: String, px: int,
 		font: Font = DISPLAY, color: Color = BLACK,
@@ -45,6 +60,26 @@ static func number(value: int) -> String:
 
 static func icon(canvas: CanvasItem, key: String, at: Vector2, side: float, alpha := 1.0) -> void:
 	if key == "":
+		return
+	if key in ["people", "offline"]:
+		var unit := side / 32.0
+		var ink := Color(0, 0, 0, alpha)
+		if key == "people":
+			for x in [-7.5, 7.5]:
+				var head := at + Vector2(x, -6) * unit
+				canvas.draw_circle(head, 5.6 * unit, ink, true, -1, true)
+				var arc := PackedVector2Array()
+				for i in 19:
+					arc.append(at + (Vector2(x,10) + Vector2.from_angle(PI + PI * i / 18) * Vector2(6.75,8.5)) * unit)
+				canvas.draw_colored_polygon(arc, ink)
+				canvas.draw_polyline(arc, ink, unit, true)
+		else:
+			var base := at + Vector2(0, 10) * unit
+			for r in [10, 17, 24]:
+				canvas.draw_arc(base, r * unit, -2.27, -.88, 20, ink, unit * 3.7, true)
+			canvas.draw_circle(base, 3 * unit, ink, true, -1, true)
+			var stroke := Vector2(13, -13) * unit
+			canvas.draw_line(at - stroke, at + stroke, ink, unit * 4, true)
 		return
 	var image: Texture2D = ICONS[key]
 	canvas.draw_texture_rect(image, Rect2(at - Vector2.ONE * side / 2, Vector2.ONE * side), false, Color(1,1,1,alpha))

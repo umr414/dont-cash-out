@@ -1,4 +1,6 @@
-# Design notes
+# Preview design notes
+
+For the race rules, room codes and private reveals, see [Nearby](nearby.md). The wallet below describes Play Solo.
 
 One ticket asks one question. Keep the points you have or risk them for an exact hit?
 
@@ -6,11 +8,11 @@ For example, a target of 12 and a total of 10 let you take 10 points now. Rollin
 
 ## Balance
 
-Each target is an independent uniform draw from 1 to 25 inclusive. Successive tickets can have the same number. Each throw makes one uniform draw from 1 to 6. Holding or tapping again during the spin extends that throw. The odds and the number of draws stay the same.
+Each target is an independent uniform draw from 4 to 25 inclusive. Successive tickets can have the same number. Each throw makes one uniform draw from 1 to 6. Holding or tapping again during the spin extends that throw. The odds and the number of draws stay the same.
 
 Players start with three tickets. A point trades for two bucks. Both the single and five-pack cost ten bucks per ticket. The 1,000-buck challenge uses the current spendable balance and records its all-time high. Spending afterwards never removes the achievement.
 
-Run `node tools/balance.cjs` to enumerate all die outcomes for each target and compare stopping rules. A strategy that stops before the first risky roll averages 10.72 points per ticket. Rolling with four or more to go averages 11.55. Always taking the risk averages 7.40. These are expected values across random tickets, not guaranteed returns. At small targets the required first throw can bust. A player without a ticket, an active run or enough combined points and bucks for a ticket gets one free replacement.
+Run `node tools/balance.cjs` to enumerate all die outcomes for each target and compare stopping rules. A strategy that stops before the first risky roll averages 12.06 points per ticket. Rolling with four or more to go averages 13.00. Always taking the risk averages 8.30. These are expected values across random tickets, not guaranteed returns. At small targets the required first throw can bust. A player without a ticket, an active run or enough combined points and bucks for a ticket gets one free replacement.
 
 ## Committing a run
 
@@ -18,7 +20,7 @@ Run `node tools/balance.cjs` to enumerate all die outcomes for each target and c
 2. A roll commits its value, resulting total and any payout before the animation. Reloading mid-throw displays the settled outcome. The display cannot reroll a number.
 3. Only an open ticket accepts a roll or cash out. A result remains a receipt until dismissed. Loading a receipt never credits it again.
 4. The shop can change the balances without touching the active card. Inventory distinguishes unspent points from lifetime points earned.
-5. Browser saves use the local key `dont-cash-out.wallet.v1` and a last-good backup. Native saves use `user://wallet-v1.json`. Validation checks the face, target, total, roll count, outcome and ledger before loading.
+5. Browser saves use the local key `dont-cash-out.preview.wallet.v1` and a last-good backup. Native saves use `user://wallet-v1.json`. Validation checks the face, target, total, roll count, outcome and ledger before loading.
 
 ## First play and resets
 
@@ -26,11 +28,7 @@ How to Play opens for a new wallet. Dismissing the guide or finishing practice r
 
 Practice uses the same scratch surface and die controls as a live ticket. A fixed target of 8 and a first roll of 5 make the decision concrete. Cash Out keeps 5 demo points. Rolling again shows a 3 and pays 16 demo points for the exact hit. Practice keeps its own state, so it can be opened over a live ticket without changing the target, results, money or next random draw.
 
-<p>
-  <img src="guide.png" width="30%" alt="How to Play on a fresh save">
-  <img src="practice.png" width="30%" alt="Practice offers the choice to bank five points or roll again">
-  <img src="settings.png" width="30%" alt="Settings with separate audio levels, interface size, motion options and reset">
-</p>
+![Preview settings](nearby-settings.png)
 
 ## Rolling
 
@@ -51,6 +49,7 @@ The artwork uses a three-times raster scale. The launcher mark is centered insid
 | Yellow | `#EDD600` | Die, ticket, exact hit and cash out |
 | Cyan | `#A0C5C6` | Target and wallet |
 | Black | `#000000` | Text, outlines, offset shadows and halftones |
+| Slate | `#212E46` | Dark paper with light lettering. Saturated fills, outlines and shadows keep their original inks. |
 | Gray | `#C5C4BC` | Foil and unavailable actions |
 
 The drawings under `tools/ink` define the anchors, corner variations and registration of each of three cels. The printed strips play at one drawing every 200 ms. Interface fades use cubic easing. Switching off Line wobble freezes the drawings and die outline. Roll animation controls the throw separately. New browser saves honor the system preference for reduced motion.
@@ -67,4 +66,4 @@ The short edge fits 72 cells, with a four-pixel minimum period for small display
 
 ## Sound
 
-The initial mix is 80% effects and 32% music. The 48-second original loop plays continuously across pages. Opening a dialog fades the music down by 5.5 dB and lowers the filter cutoff to 1,050 Hz. Closing it restores the mix. The filter only affects the music. Quick mute, each volume and the visual settings persist locally.
+The initial mix is 80% effects and 80% music. The 48-second original loop plays continuously across pages. Opening a dialog fades the music down by 5.5 dB and lowers the filter cutoff to 1,050 Hz. Closing it restores the mix. The filter only affects the music. The final censor tone belongs to Sound effects. Quick mute, each volume and the visual settings persist locally.

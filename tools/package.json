@@ -5,7 +5,8 @@
   "scripts": {
     "art": "node ink/build.cjs",
     "balance": "node balance.cjs",
-    "check:web": "node web-test.cjs"
+    "check:web": "node web-test.cjs",
+    "check:table": "node table-test.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",

@@ -28,8 +28,9 @@ var sound := true
 var motion := true
 var wobble := true
 var halftone := true
+var dark := false
 var effects := 80
-var music := 32
+var music := 80
 var gui_size := 100
 var seen_help := false
 var rng := RandomNumberGenerator.new()
@@ -59,7 +60,7 @@ func scratch() -> bool:
 	if card != null or tickets == 0:
 		return false
 	tickets -= 1
-	card = Ticket.new(rng.randi_range(1, Ticket.MAX_TARGET))
+	card = Ticket.new(rng.randi_range(Ticket.MIN_TARGET, Ticket.MAX_TARGET))
 	changed.emit(snapshot())
 	return true
 
@@ -155,6 +156,12 @@ func toggle_halftone() -> void:
 	changed.emit(snapshot())
 
 
+func toggle_dark() -> void:
+	dark = not dark
+	preferences_changed.emit()
+	changed.emit(snapshot())
+
+
 func ink_moves() -> bool:
 	return wobble
 
@@ -197,7 +204,7 @@ func snapshot() -> Dictionary:
 		"v": 1, "points": points, "bucks": bucks, "tickets": tickets,
 		"card": card.snapshot() if card else {}, "sound": sound, "motion": motion,
 		"effects": effects, "music": music, "gui_size": gui_size, "wobble": wobble,
-		"seen_help": seen_help, "halftone": halftone,
+		"seen_help": seen_help, "halftone": halftone, "dark": dark,
 		"earned": earned, "peak": peak, "best": best,
 		"perfects": perfects, "busts": busts, "cashouts": cashouts
 	}
@@ -221,6 +228,8 @@ static func restore(data: Dictionary) -> Ledger:
 	ledger.wobble = data.wobble if data.get("wobble") is bool else ledger.motion
 	if data.get("halftone") is bool:
 		ledger.halftone = data.halftone
+	if data.get("dark") is bool:
+		ledger.dark = data.dark
 	# Existing v1 players have already played and shouldn't lose their place.
 	ledger.seen_help = data.seen_help if data.get("seen_help") is bool else true
 	# New preferences are optional in v1. A bad slider value must never cost a ticket.

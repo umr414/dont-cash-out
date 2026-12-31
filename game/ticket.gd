@@ -3,6 +3,7 @@ extends RefCounted
 ## One scratch card. Only the ledger can issue a ticket or pay a result.
 
 enum Outcome { OPEN, CASHED, PERFECT, BUST }
+const MIN_TARGET := 4
 const MAX_TARGET := 25
 const SIDES := 6
 

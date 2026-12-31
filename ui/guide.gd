@@ -4,7 +4,7 @@ extends DialogSheet
 
 const RULES := preload("res://art/cels/rules.png")
 const INTRO := [
-	["SCRATCH", "Reveal a target from 1 to 25."],
+	["SCRATCH", "Reveal a target from 4 to 25."],
 	["ROLL", "Add 1 to 6. Stop before you go over."],
 	["CASH OUT", "Keep your total as points."],
 	["EXACT HIT", "Hit it for double. Go over for zero."]
@@ -12,6 +12,8 @@ const INTRO := [
 enum Step { RULES, SCRATCH, FIRST, CHOICE, PAID, EXACT }
 var _mode := Step.RULES
 var _try: Press
+var nearby := false
+var _switch: Press
 var _ok: Press
 var _skip: Press
 var _roll: Press
@@ -26,8 +28,14 @@ func build() -> void:
 	_wide_size = Vector2(598, 320)
 	content.draw.connect(_draw_page)
 	_try = make_button("TRY IT", Ink.BLUE, 24, _begin)
+	_switch = make_button("", Ink.BLUE, 18, _toggle_mode)
 	_ok = make_button("GOT IT", Ink.YELLOW, 25, back)
 	_skip = make_button("SKIP", Ink.PAPER, 18, back)
+
+
+func _toggle_mode() -> void:
+	cue.emit("paper")
+	replace_page(func(): nearby = not nearby)
 
 
 func _begin() -> void:
@@ -113,12 +121,19 @@ func arrange() -> void:
 	var rules := _mode == Step.RULES
 	var flying := _mode == Step.FIRST or _mode == Step.CHOICE
 	var final := _mode == Step.PAID or _mode == Step.EXACT
-	_try.visible = rules
+	_try.visible = rules and not nearby
+	_switch.visible = rules
 	_ok.visible = rules or final
 	_skip.visible = not rules and not final
 	if rules:
-		place(_try, Rect2(154,245,138,56) if wide else Rect2(21,406,135,62))
-		place(_ok, Rect2(306,245,138,56) if wide else Rect2(168,406,135,62))
+		_switch.label("SOLO RULES" if nearby else "MULTIPLAYER")
+		place(_try, Rect2(80,245,113,56) if wide else Rect2(17,406,80,62))
+		place(_switch, Rect2(202,245,169,56) if wide else Rect2(105,406,112,62))
+		if nearby:
+			place(_switch, Rect2(154,245,138,56) if wide else Rect2(21,406,135,62))
+		place(_ok, Rect2(383,245,115,56) if wide else Rect2(225,406,82,62))
+		if nearby:
+			place(_ok, Rect2(306,245,138,56) if wide else Rect2(168,406,135,62))
 	else:
 		place(_ok, Rect2(343,216,214,60) if wide else Rect2(51,393,222,65))
 		place(_skip, Rect2(487,16,88,46) if wide else Rect2(218,13,86,45))
@@ -143,10 +158,10 @@ func _draw_page() -> void:
 		_draw_end()
 		return
 	var x := 306 if wide else 18
-	Ink.words(content,Rect2(x,18,175,32),"FREE PRACTICE",21, Ink.DISPLAY, Ink.BLACK, HORIZONTAL_ALIGNMENT_LEFT)
+	Ink.on_paper(content,Rect2(x,18,175,32),"FREE PRACTICE",21, Ink.DISPLAY, HORIZONTAL_ALIGNMENT_LEFT)
 	var center := 444 if wide else 162
 	if _mode == Step.SCRATCH:
-		Ink.words(content,Rect2(center-139,94 if wide else 78,278,35),"SCRATCH THE TICKET",26)
+		Ink.on_paper(content,Rect2(center-139,94 if wide else 78,278,35),"SCRATCH THE TICKET",26)
 		_lines(center,145 if wide else 389,"Rub or tap the silver patch.","This one won’t cost a ticket.")
 		return
 	var goal := Rect2(center-128,69 if wide else 65,256,44)
@@ -162,19 +177,41 @@ func _draw_page() -> void:
 
 
 func _lines(center: int, y: int, a: String, b: String) -> void:
-	Ink.words(content,Rect2(center-138,y,276,30),a,18,Ink.BOLD)
-	Ink.words(content,Rect2(center-138,y+30,276,30),b,17,Ink.BODY)
+	Ink.on_paper(content,Rect2(center-138,y,276,30),a,18,Ink.BOLD)
+	Ink.on_paper(content,Rect2(center-138,y+30,276,30),b,17,Ink.BODY)
 
 
 func _draw_rules() -> void:
+	if nearby:
+		_draw_nearby()
+		return
 	Ink.cel(content, RULES, Rect2(205,2,188,70) if wide else Rect2(42,7,240,90), _frame)
 	for i in 4:
 		var x := (16 + (i%2)*291) if wide else 20
 		var y := (72 + floori(i/2.0)*67) if wide else (103 + i*64)
-		Ink.words(content,Rect2(x,y,280,28),INTRO[i][0],24)
-		Ink.words(content,Rect2(x,y+26,280,24),INTRO[i][1],17,Ink.BODY)
-	Ink.words(content,Rect2(18,204 if wide else 364,content.size.x-36,28),
+		Ink.on_paper(content,Rect2(x,y,280,28),INTRO[i][0],24)
+		Ink.on_paper(content,Rect2(x,y+26,280,24),INTRO[i][1],17,Ink.BODY)
+	Ink.on_paper(content,Rect2(18,204 if wide else 364,content.size.x-36,28),
 			"Trade points for bucks in the shop.",16,Ink.BOLD)
+
+
+func _draw_nearby() -> void:
+	var mid := content.size.x*.5
+	Raffle.banner(content,Rect2(mid-122,20,244,43),"MULTIPLAYER",_frame)
+	var rules := [
+		["JOIN A TABLE", "Same Wi-Fi. Use the host’s code.", "2–4 players. Each writes a dare."],
+		["RACE FOR BUCKS", "1 point pays 2 bucks. First to the goal", "wins. A new ticket costs 10 bucks."],
+		["THREE HEARTS", "Short on bucks? One heart buys a ticket.", "At zero you’re out. Last survivor wins."],
+		["HARD MODE", "If enabled, Cash Out locks with 6 or", "less to go. Roll until you hit or bust."]
+	]
+	for i in 4:
+		var x := (14 + (i%2)*291) if wide else 18
+		var y := (73 + floori(i/2.0)*70) if wide else (79+i*74)
+		Ink.on_paper(content,Rect2(x,y,284,24),rules[i][0],21)
+		for j in 2:
+			Ink.on_paper(content,Rect2(x,y+23+j*19,284,20),rules[i][j+1],15,Ink.BODY)
+	Ink.on_paper(content,Rect2(15,214 if wide else 373,content.size.x-30,22),
+		"Last place gets the winner’s dare. You can pass.",15,Ink.BOLD)
 
 
 func _draw_end() -> void:
@@ -182,6 +219,6 @@ func _draw_end() -> void:
 	var area := Rect2(25,73,257,158) if wide else Rect2(28,48,268,162)
 	Ink.cel(content, TurnPrint.PERFECT if exact else TurnPrint.CASHED, GameLayout.contain(area,308.0/180), _frame)
 	var mid := 449 if wide else 162
-	Ink.words(content,Rect2(mid-140,57 if wide else 218,280,46),"8 / 8" if exact else "5 / 8",40)
+	Ink.on_paper(content,Rect2(mid-140,57 if wide else 218,280,46),"8 / 8" if exact else "5 / 8",40)
 	_lines(mid,113 if wide else 276,"Exact hit. That’s 16 points." if exact else "You kept 5 points.",
 		"Practice over. No tickets spent.")

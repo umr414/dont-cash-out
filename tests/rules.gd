@@ -31,7 +31,7 @@ func test_cards() -> void:
 		l.tickets = 2
 		check(l.scratch() and l.tickets == 1, "First stroke spends exactly one")
 		var n := l.card.target
-		check(n >= 1 and n <= 25 and l.card.total == 0, "Fresh target out of range")
+		check(n >= 4 and n <= 25 and l.card.total == 0, "Fresh target out of range")
 		seen[n] = true
 		check(not l.scratch() and l.card.target == n and l.tickets == 1, "Ticket is locked")
 		check(not l.cash_out() and not l.dismiss_result(), "Cannot quit at zero")
@@ -51,7 +51,7 @@ func test_cards() -> void:
 		var loaded := Ledger.restore(l.snapshot())
 		check(loaded != null and not loaded.playing() and loaded.points == l.points, "Paid outcome survives reload")
 		check(l.dismiss_result() and not l.dismiss_result() and l.card == null, "Clear one receipt")
-	check(seen.size() == 25 and outcomes.size() == 3, "Reach all outcomes and all targets")
+	check(seen.size() == 22 and outcomes.size() == 3, "Reach all outcomes and all targets")
 	check(l.best <= 50 and l.best > 25, "Perfect can beat any regular cash out")
 	for target in range(1, 26):
 		for total in range(target):
@@ -123,7 +123,7 @@ func test_saves() -> void:
 func test_preferences() -> void:
 	var store := WalletStore.new("user://test-preferences-%d.json" % Time.get_ticks_usec())
 	var l := store.open()
-	check(not l.seen_help and l.music > 0, "Fresh save shows the guide and has music")
+	check(not l.seen_help and l.music == 80 and not l.dark, "Fresh saves use light mode and 80 percent music")
 	check(l.halftone, "Fresh saves use full-color halftones")
 	l.finish_intro()
 	l.earned = 300
@@ -140,16 +140,18 @@ func test_preferences() -> void:
 	l.set_level("gui_size",110)
 	l.toggle_wobble()
 	l.toggle_halftone()
+	l.toggle_dark()
 	var saved := store.open()
 	check(saved.snapshot() == l.snapshot(), "Preferences and active ticket survive reload")
 	check(saved.motion and not saved.ink_moves(), "The die still rolls when outlines are still")
 	var legacy := saved.snapshot()
-	for name in ["gui_size","music","effects","wobble","seen_help","halftone"]:
+	for name in ["gui_size","music","effects","wobble","seen_help","halftone","dark"]:
 		legacy.erase(name)
 	legacy.motion = false
 	legacy.sound = false
 	var old := Ledger.restore(legacy)
 	check(old.halftone, "Existing saves get color printing by default")
+	check(not old.dark and saved.dark, "Light fallback without resetting saved dark mode")
 	check(old.playing() and old.seen_help and not old.sound and not old.wobble, "Preserve v1 preferences")
 	check(old.earned == 300 and old.peak == 1200 and old.gui_size == 100, "Preserve v1 balances")
 	var bad := saved.snapshot()
@@ -165,6 +167,7 @@ func test_preferences() -> void:
 	check(reset.gui_size == 110 and reset.music == 13 and reset.effects == 55 and not reset.wobble, "Retain preferences on reset")
 	check(not reset.halftone and not saved.halftone, "Keep flat colors after reloading or resetting")
 	check(not reset.seen_help, "Reset shows tutorial")
+	check(reset.dark, "Reset keeps the local theme")
 	var damage := FileAccess.open(store.path, FileAccess.WRITE)
 	damage.store_string("{}")
 	damage.close()

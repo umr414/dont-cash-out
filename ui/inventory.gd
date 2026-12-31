@@ -60,10 +60,10 @@ func _draw() -> void:
 	y = _list.position.y
 	w = _list.size.x
 	var pitch := (_list.size.y - 33) / lines.size()
-	Ink.words(self, Rect2(x,y,w,28), "ALL-TIME STATS", 24)
+	Ink.on_paper(self, Rect2(x,y,w,28), "ALL-TIME STATS", 24)
 	draw_line(Vector2(x, y+31), Vector2(x+w, y+31), Ink.BLACK, 2, true)
 	for i in lines.size():
 		y = _list.position.y + 33 + i * pitch
 		var suffix := " pts" if i == 4 else ""
-		Ink.words(self, Rect2(x, y, w*.51, pitch), lines[i][0], 18, Ink.BODY, Ink.BLACK, HORIZONTAL_ALIGNMENT_LEFT)
-		Ink.words(self, Rect2(x+w*.51, y, w*.49, pitch), Ink.number(lines[i][1]) + suffix, 19, Ink.BOLD, Ink.BLACK, HORIZONTAL_ALIGNMENT_RIGHT)
+		Ink.on_paper(self, Rect2(x, y, w*.51, pitch), lines[i][0], 18, Ink.BODY, HORIZONTAL_ALIGNMENT_LEFT)
+		Ink.on_paper(self, Rect2(x+w*.51, y, w*.49, pitch), Ink.number(lines[i][1]) + suffix, 19, Ink.BOLD, HORIZONTAL_ALIGNMENT_RIGHT)

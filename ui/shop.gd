@@ -135,9 +135,9 @@ func _fade(alpha: float) -> void:
 
 func _draw() -> void:
 	heading()
-	Ink.words(self,_exchange,"1 POINT  =  %d BUCKS" % Ledger.RATE,20)
+	Ink.on_paper(self,_exchange,"1 POINT  =  %d BUCKS" % Ledger.RATE,20)
 	var scale_factor := 1.0 + (1.0 - _opacity) * .08 if ledger.motion else 1.0
-	var ink := Ink.BLACK
+	var ink := Ink.text_color()
 	ink.a = _opacity
 	var illustration := GRAND if _celebrate else STACK
 	var cell := illustration.get_size()/Vector2(3,1)

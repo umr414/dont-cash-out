@@ -19,6 +19,7 @@ var target_rect: Rect2
 var tray_rect: Rect2
 var distance_rect: Rect2
 var ticket_rect: Rect2
+var opponent_rect: Rect2
 var actions: Rect2
 var _hint: Rect2
 var _layout: GameLayout
@@ -75,11 +76,24 @@ func arrange() -> void:
 	var action_y := g.foot(116)
 	var distance := action_y - 95*u
 	var lane := g.lane()
+	var multiplayer_hand := ledger is MatchHand
+	if multiplayer_hand:
+		var width := w if g.wide else minf(size.x-28,440)
+		opponent_rect = Rect2(g.first_center()-width*.5,g.top,width,g.y(82,.055))
+		if g.wide:
+			lane = lane.grow_side(SIDE_TOP,-opponent_rect.size.y-7*u)
+		else:
+			target_y = opponent_rect.end.y + g.y(10,.04)
+			target_height = g.y(33,.035)
+			score_h = g.y(66,.115)
+			gap = g.y(7,.024)
+			action_y = g.foot(107)
+			distance = action_y - 83*u
 	if g.wide:
 		# All interactive decisions share the right column. Keep the entire
 		# throw, including the ink shadow, within the left column.
-		var content := minf(lane.size.y, 402)
-		target_y = lane.get_center().y - content * .5
+		var content := minf(g.lane().size.y, 402)
+		target_y = g.lane().get_center().y - content * .5
 		target_height = 35*u
 		score_h = content * .27
 		gap = 8*u
@@ -91,9 +105,15 @@ func arrange() -> void:
 	else:
 		var top := g.y(221,.19)
 		var bottom := g.foot(135) - g.extra * .12
+		if multiplayer_hand:
+			top = target_y + 74*u
+			bottom = g.foot(112) - g.extra*.12
 		ticket_rect = GameLayout.contain(Rect2(g.left, top, w, bottom - top), 310.0/252)
-	actions = Rect2(g.right, action_y, w, (75 if g.wide else 90)*u)
+	actions = Rect2(g.right, action_y, w, (75 if g.wide else (84 if multiplayer_hand else 90))*u)
 	target_rect = Rect2(center-103, target_y, 206, target_height)
+	if multiplayer_hand:
+		var span := minf(157,w*.505)
+		target_rect = Rect2(center-span/2,target_y,span,target_height)
 	var score_width := minf(w, maxf(270, w-26))
 	score_rect = Rect2(center - score_width/2, target_rect.end.y + gap, score_width, score_h)
 	distance_rect = Rect2(center-91, distance, 182, (37 if g.wide else 41)*u)
@@ -114,11 +134,13 @@ func _draw() -> void:
 		_scratch()
 		return
 	Ink.panel(self, target_rect, Ink.BLUE, 7, 3.25, 0, frame)
-	Ink.words(self,target_rect,"TARGET %s" % card.target,roundi(30*_layout.compact))
-	var fill := Ink.YELLOW if card.outcome == Ticket.Outcome.PERFECT else Ink.PAPER
+	Ink.words(self,target_rect.grow(-4),"TARGET %s" % card.target,roundi((25 if ledger is MatchHand else 30)*_layout.compact))
+	if ledger is MatchHand:
+		_wallet(target_rect)
+	var fill := Ink.YELLOW if card.outcome == Ticket.Outcome.PERFECT else Ink.sheet()
 	Ink.panel(self,score_rect,fill,14,3.6,0,frame)
 	var live := card.outcome == Ticket.Outcome.OPEN
-	var ink := Ink.BLACK
+	var ink := Ink.text_color()
 	ink.a = score_alpha
 	if live:
 		Ink.words(self,score_rect,str(card.total),int(score_rect.size.y * 1.015),Ink.DISPLAY,ink)
@@ -126,7 +148,8 @@ func _draw() -> void:
 		_live(ink)
 	else:
 		var both := "%s / %s" % [card.total,card.target]
-		Ink.words(self,score_rect.grow(-8),both,int(score_rect.size.y*.86))
+		Ink.words(self,score_rect.grow(-8),both,int(score_rect.size.y*.86),Ink.DISPLAY,
+			Ink.BLACK if card.outcome == Ticket.Outcome.PERFECT else Ink.text_color())
 		_result()
 
 
@@ -142,16 +165,40 @@ func _scratch() -> void:
 		top = g.lane().get_center().y - 103*u
 		lower = top + 133*u
 		stock = lower + 46*u
-	Ink.words(self,Rect2(x,top,w,34*u),"HOW CLOSE CAN YOU GET?",24)
-	Ink.words(self,Rect2(x,top+35*u,w,25*u),"Match the target for double points.",18,Ink.BODY)
-	Ink.words(self,Rect2(x,top+59*u,w,25*u),"Go over and you get nothing.",18,Ink.BODY)
-	Ink.words(self,Rect2(x,lower,w,32*u),"Swipe or tap the silver patch.",20,Ink.BOLD)
+	if ledger is MatchHand:
+		if not g.wide:
+			top = target_rect.position.y
+			lower = g.foot(100) - g.extra*.105
+			stock = lower + 40*u
+		var info := target_rect
+		info.position.y = top
+		_wallet(info)
+		Ink.on_paper(self,info,"FIRST TO %s" % ledger.goal,23)
+		var hint := "Hard Mode locks banking at 6 to go." if ledger.hard else "Hit the target for double points."
+		Ink.on_paper(self,Rect2(x,top+info.size.y+3*u,w,28*u),hint,16,Ink.BOLD)
+	else:
+		Ink.on_paper(self,Rect2(x,top,w,34*u),"HOW CLOSE CAN YOU GET?",24)
+		Ink.on_paper(self,Rect2(x,top+35*u,w,25*u),"Match the target for double points.",18,Ink.BODY)
+		Ink.on_paper(self,Rect2(x,top+59*u,w,25*u),"Go over and you get nothing.",18,Ink.BODY)
+	Ink.on_paper(self,Rect2(x,lower,w,32*u),"Swipe or tap the silver patch.",20,Ink.BOLD)
 	var plural := "TICKET" if _stock == 1 else "TICKETS"
-	Ink.words(self,Rect2(x,stock,w,29*u),"%s %s LEFT" % [Ink.number(_stock),plural],18,Ink.DISPLAY,Color(0,0,0,_stock_alpha))
+	Ink.words(self,Rect2(x,stock,w,29*u),"%s %s LEFT" % [Ink.number(_stock),plural],18,Ink.DISPLAY,Ink.text_color(_stock_alpha))
+
+
+func _wallet(box: Rect2) -> void:
+	var span := box.position.x - _layout.right
+	var y := box.get_center().y
+	Ink.icon(self,"cash",Vector2(_layout.right+11,y),21)
+	Ink.on_paper(self,Rect2(_layout.right+24,y-13,span-28,26),str(ledger.bucks),22)
+	if ledger.lives:
+		for i in 3:
+			Raffle.heart(self,Vector2(box.end.x+span*(i+.59)/3.0,y),minf(19,span*.268),i<ledger.hearts)
+	else:
+		Ink.on_paper(self,Rect2(box.end.x+6,y-13,span-9,26),"UNLIMITED",14,Ink.BOLD)
 
 
 func _live(ink: Color) -> void:
-	Ink.panel(self,distance_rect,Ink.PAPER,10,3.2,0,frame)
+	Ink.panel(self,distance_rect,Ink.sheet(),10,3.2,0,frame)
 	Ink.words(self,distance_rect,"%d TO GO" % card.gap(),roundi(30*_layout.compact),Ink.DISPLAY,ink)
 	_rays(distance_rect.get_center(),104,.69)
 	var hint := "Hold or tap to keep it spinning."
@@ -163,6 +210,8 @@ func _live(ink: Color) -> void:
 	elif gap < 6:
 		var loss := "6 busts." if gap == 5 else "%d–6 bust." % (gap+1)
 		hint = "Hit %d for %d pts.  %s" % [gap,card.target*2,loss]
+	if ledger is MatchHand and ledger.hard and gap <= Ticket.SIDES:
+		hint = "Hard Mode  ·  Roll a %d to win." % gap
 	Ink.words(self,_hint,hint,18,Ink.BOLD,ink)
 
 
@@ -185,12 +234,17 @@ func _result() -> void:
 		loc.y += clampf((49 - tray_rect.size.y + dims.y) / 2, 0.0, 9.0)
 		_fan(Vector2(loc.x, loc.y - dims.y * .395), -PI/2, .89)
 	Ink.cel(self,art,Rect2(loc - dims/2,dims),frame)
-	Ink.words(self,Rect2(_layout.right, distance_rect.position.y-4, _layout.width, distance_rect.size.y+4),copy,roundi(38*_layout.compact))
+	Ink.on_paper(self,Rect2(_layout.right, distance_rect.position.y-4, _layout.width, distance_rect.size.y+4),copy,roundi(38*_layout.compact))
 	var n := ledger.tickets
 	var next := "1 TICKET LEFT" if n == 1 else "%s TICKETS LEFT" % Ink.number(n)
 	if n == 0:
 		next = "Out of tickets"
-	Ink.words(self,_hint,next,18,Ink.BOLD)
+	if ledger is MatchHand:
+		if ledger.bucks >= ledger.goal:
+			next = "Goal reached"
+		elif ledger.receipt != "":
+			next = ledger.receipt
+	Ink.on_paper(self,_hint,next,18,Ink.BOLD)
 
 
 func _rays(center: Vector2, x: float, scale_factor := 1.0) -> void:

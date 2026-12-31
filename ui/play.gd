@@ -9,6 +9,7 @@ var print_layer := TurnPrint.new()
 var tray := Tray.new()
 var patch: ScratchPad
 var _rolling := false
+var opponent: ScoreTicket
 
 
 func build() -> void:
@@ -19,6 +20,12 @@ func build() -> void:
 	body.add_child(tray)
 	tray.landed.connect(_land)
 	tray.impact.connect(func(): cue.emit("land"))
+	if ledger is MatchHand:
+		opponent = ScoreTicket.new()
+		opponent.party = party
+		opponent.standings.connect(panel_requested.emit.bind("standings"))
+		opponent.tapped.connect(cue.emit.bind("paper"))
+		add_child(opponent)
 	header(LOGO)
 	var roll := button("Roll","ROLL",Ink.RED,44,Callable())
 	roll.instant_down = true
@@ -41,6 +48,8 @@ func layout() -> void:
 	place(body,Rect2(Vector2.ZERO,size))
 	place(print_layer,Rect2(Vector2.ZERO,size))
 	print_layer.arrange()
+	if opponent:
+		place(opponent,print_layer.opponent_rect)
 	place(tray,print_layer.tray_rect)
 	if patch:
 		patch.fit(print_layer.ticket_rect)
@@ -54,6 +63,8 @@ func layout() -> void:
 
 
 func step() -> void:
+	if opponent:
+		opponent.step(frame, ledger.motion)
 	print_layer.frame = frame
 	print_layer.queue_redraw()
 	if patch:
@@ -89,9 +100,12 @@ func _setup(where: View) -> void:
 			body.add_child(patch)
 		View.ROLL:
 			tray.rest(ledger.card.last if ledger.card.last else 1,ledger.ink_moves())
-			buttons.Bank.enable(ledger.card.can_cash_out())
+			_sync_bank()
 		View.RESULT:
-			buttons.Next.label("NEXT TICKET" if ledger.tickets > 0 else "GO TO SHOP")
+			if ledger is MatchHand and ledger.finished():
+				buttons.Next.label("WATCH TABLE" if ledger.hearts == 0 else "FINISH")
+			else:
+				buttons.Next.label("NEXT TICKET" if ledger.tickets > 0 else "GO TO SHOP")
 	print_layer.read()
 	print_layer.fade_score(1.0)
 	layout()
@@ -160,14 +174,25 @@ func _land() -> void:
 	if not _rolling:
 		return
 	_rolling = false
+	if ledger is MatchHand:
+		ledger.land()
 	if not ledger.playing():
 		# Briefly let the player read the last face before applying the stamp.
 		await get_tree().create_timer(.19).timeout
 		_switch(View.RESULT)
 		return
 	print_layer.reveal_score()
-	buttons.Bank.enable(true)
+	_sync_bank()
 	locked = false
+
+
+func _sync_bank() -> void:
+	var blocked: bool = ledger is MatchHand and ledger.bank_locked()
+	buttons.Bank.enable(ledger.card.can_cash_out() and not blocked)
+	if blocked:
+		buttons.Bank.label("Cash out locked", "", "lock", true)
+	else:
+		buttons.Bank.label("CASH OUT")
 
 
 func _bank() -> void:
@@ -176,6 +201,9 @@ func _bank() -> void:
 
 
 func _next() -> void:
+	if ledger is MatchHand and ledger.finished():
+		panel_requested.emit("standings")
+		return
 	if view != View.RESULT or not ledger.dismiss_result():
 		return
 	if ledger.can_play():
@@ -185,6 +213,9 @@ func _next() -> void:
 
 
 func back() -> void:
+	if ledger is MatchHand:
+		panel_requested.emit("leave")
+		return
 	if view == View.RESULT:
 		ledger.dismiss_result()
 	go("home")

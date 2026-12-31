@@ -12,11 +12,11 @@ const offline=process.argv[2]==='--offline'
 const url=offline ? pathToFileURL(path.join(base,'Dont Cash Out.html')).href :
     process.argv[2] || 'http://127.0.0.1:8759/'
 const proof=path.join(base,offline?'review-offline':url.includes('github.io')?'review-pages':'review')
-const key='dont-cash-out.wallet.v1'
+const key='dont-cash-out.preview.wallet.v1'
 const issues=[]
 const phone={viewport:{width:360,height:800},deviceScaleFactor:2,isMobile:true,hasTouch:true}
 // The settings paper keeps its own coordinates when the game behind it zooms.
-const panel={effects:260,music:330,size:400,wobble:458,halftone:513,motion:568,actions:632,confirm:616}
+const panel={effects:236,music:306,size:376,wobble:435,halftone:489,motion:543,dark:597,actions:656,confirm:592}
 let browser, page, cdp
 const wait = ms=>page.waitForTimeout(ms)
 const tap = async (x,y,ms=540)=>{await page.touchscreen.tap(x,y);await wait(ms)}
@@ -27,7 +27,7 @@ const open = async()=>{
   assert(response.ok(), 'HTTP '+response.status())
   await page.locator('#load').waitFor({state:'hidden',timeout:120000})
   await wait(490)
-  assert.equal(await page.title(),"Don't Cash Out!")
+  assert.equal(await page.title(),"Don't Cash Out! Nearby")
   const viewport=await page.evaluate(()=>[innerWidth,innerHeight,document.body.scrollHeight,document.querySelector('#canvas').getBoundingClientRect().width])
   assert.deepEqual(viewport,[360,800,800,360])
 }
@@ -59,7 +59,7 @@ async function picture(label) {
   // A common blank strip across title, settings and ticket. The print
   // should stay registered across transitions, even as the ink wobbles.
   const paper=Buffer.concat(Array.from({length:9},(_,row)=>{
-    const start=3*((279+row)*info.width+95)
+    const start=3*((252+row)*info.width+95)
     return data.subarray(start,start+160*3)
   }))
   const blues=paper.filter((_,i)=>i%3===2)
@@ -74,7 +74,7 @@ async function touchRub(){
   await contact('touchStart',81,420)
   const first=await save()
   assert.equal(first.tickets,2,'First contact must consume exactly one')
-  assert(first.card.target>=1 && first.card.target<=25)
+  assert(first.card.target>=4 && first.card.target<=25)
   for(let x=85;x<=192;x+=18)await contact('touchMove',x,418+Math.sin(x*.043)*15)
   const rub=await picture('scratch-in-progress')
   assert(rub.count(83,401,96,38,'silver')<800,'Foil was not cut')
@@ -90,7 +90,7 @@ async function firstRun(){
   await open()
   const intro=await picture('auto-guide')
   assert(intro.count(69,170,219,68,'red')>2500,'Fresh save did not open the guide')
-  await tap(102,588)
+  await tap(76,588)
   await picture('practice-scratch')
   await tap(183,400,1410)
   await picture('practice-roll')
@@ -113,7 +113,7 @@ async function firstRun(){
   assert.equal((await save()).sound,true)
   await tap(316,44)
   await picture('guide')
-  await tap(99,590)
+  await tap(76,590)
   await tap(277,190)
   assert.deepEqual(await save(),freshStart,'Skipping a practice ticket changed the wallet')
   await tap(271,53)
@@ -389,7 +389,7 @@ async function preferences(originalPaper){
 
   // An in-progress game must survive both a practice throw and a pretend payout.
   await tap(319,60)
-  await tap(103,587)
+  await tap(76,587)
   await tap(181,410,1400)
   await tap(108,584,1420)
   await tap(254,582)
@@ -416,7 +416,7 @@ async function preferences(originalPaper){
   assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k+'.previous')),key),reset,'Old wallet left in backup')
   const help=await picture('reset-guide')
   assert(help.count(69,170,219,68,'red')>2500,'Reset did not show guide')
-  await tap(241,585)
+  await tap(275,585)
   await open()
   const title=await picture('size-min')
   assert(title.count(22,610,300,80,'red')>5500,'Intro reopened after dismissal')

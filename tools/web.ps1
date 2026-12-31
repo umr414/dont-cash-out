@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $output = Join-Path $root 'builds/web'
 [void](New-Item -ItemType Directory -Force -Path $output)
+Set-Content -LiteralPath (Join-Path $root 'builds/.gdignore') -NoNewline -Value ''
 $target = Join-Path $output 'index.html'
 $mode = if ($DebugBuild) { '--export-debug' } else { '--export-release' }
 
@@ -25,9 +26,12 @@ Invoke-CashOutGodot -Parameters @('--script', 'tests/rules.gd')
 Invoke-CashOutGodot -Parameters @('--fixed-fps', '60', '--script', 'tests/dice.gd')
 Invoke-CashOutGodot -Parameters @('--fixed-fps', '60', '--script', 'tests/roll_input.gd')
 Invoke-CashOutGodot -Parameters @('--script', 'tests/layout.gd')
+Invoke-CashOutGodot -Parameters @('--script', 'tests/nearby.gd')
+Invoke-CashOutGodot -Parameters @('--script', 'tests/nearby_layout.gd')
 Invoke-CashOutGodot -Parameters @($mode, 'Web', $target)
 Copy-Item -LiteralPath (Join-Path $root 'art/icons/wordmark.png') -Destination $output
 [void](New-Item -ItemType Directory -Force -Path (Join-Path $output 'licenses'))
 Get-ChildItem -LiteralPath (Join-Path $root 'licenses'), (Join-Path $root 'art/fonts') -Filter '*.txt' | Copy-Item -Destination (Join-Path $output 'licenses')
 Set-Content -LiteralPath (Join-Path $output '.nojekyll') -NoNewline -Value ''
+& (Join-Path $PSScriptRoot 'pack-guests.ps1')
 Get-ChildItem -LiteralPath $output -Force -File | Select-Object Name,Length
