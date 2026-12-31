@@ -1,0 +1,31 @@
+[CmdletBinding()]
+param(
+    [Parameter()] [string] $Godot = $(if ($env:GODOT) { $env:GODOT } else { 'godot' }),
+    [switch] $DebugBuild
+)
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$output = Join-Path $root 'builds/web'
+[void](New-Item -ItemType Directory -Force -Path $output)
+$target = Join-Path $output 'index.html'
+$mode = if ($DebugBuild) { '--export-debug' } else { '--export-release' }
+
+function Invoke-CashOutGodot {
+    param([string[]] $Parameters)
+    $log = & $Godot --headless --path $root @Parameters 2>&1
+    $exit = $LASTEXITCODE
+    $issues = $log | Select-String -Pattern 'SCRIPT ERROR|ERROR:|SHADER ERROR|Parse Error'
+    if ($exit -or $issues) {
+        $log | Write-Output
+        throw "Godot operation failed with code $exit"
+    }
+}
+Invoke-CashOutGodot -Parameters @('--import')
+Invoke-CashOutGodot -Parameters @('--script', 'tests/rules.gd')
+Invoke-CashOutGodot -Parameters @('--fixed-fps', '60', '--script', 'tests/dice.gd')
+Invoke-CashOutGodot -Parameters @($mode, 'Web', $target)
+Copy-Item -LiteralPath (Join-Path $root 'art/icons/wordmark.png') -Destination $output
+[void](New-Item -ItemType Directory -Force -Path (Join-Path $output 'licenses'))
+Get-ChildItem -LiteralPath (Join-Path $root 'platform/web/licenses'), (Join-Path $root 'art/fonts') -Filter '*.txt' | Copy-Item -Destination (Join-Path $output 'licenses')
+Set-Content -LiteralPath (Join-Path $output '.nojekyll') -NoNewline -Value ''
+Get-ChildItem -LiteralPath $output -Force -File | Select-Object Name,Length
