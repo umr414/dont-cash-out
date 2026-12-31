@@ -90,3 +90,9 @@ A cold launch restored the active target of 15, score of 2 and display preferenc
 On Android 11 at 480 × 960, the same signed APK opened How to Play, accepted a scratch and spun the die while Roll was held. The total stayed at zero until release. The top face and total both showed 5. Cashing out kept 5 demo points and left the three real tickets intact.
 
 The APK downloaded from the public release matched the tested file byte for byte and passed signature and alignment checks again. Both Android tests used x86-64 software emulators. Frame rate, touch feel, ARM execution and speaker playback remain unverified on a physical phone.
+
+## Version 1.0.0
+
+The first stable single-player version retains the 0.1.0 game and save format. The APK has version code 2 and the original package name. Comparing the two archives showed changes only in Android package metadata, signing entries and the Godot project settings and their index. Build Tools verified v2, v3 and v3.1 signatures, including separate verification for API 24–32 and API 33+. The original certificate fingerprint matches the playtest. The newer certificate is issued to `umr414`.
+
+The 1.0 web build passed the local playthrough and the offline HTML checks. All 16 public files on GitHub Pages matched the release export.

@@ -22,6 +22,21 @@ foreach ($key in 'PATH', 'USER', 'PASSWORD') {
     }
 }
 $store = (Resolve-Path -LiteralPath $env:GODOT_ANDROID_KEYSTORE_RELEASE_PATH).Path
+# Android 13+ can read the new certificate in the v3.1 block. Phones on
+# older releases keep the original signer in the same APK. Fresh app IDs
+# and developer builds can use just one signing key.
+$rotation = @('DCO_PREVIOUS_STORE', 'DCO_PREVIOUS_PASSWORD', 'DCO_SIGNING_LINEAGE')
+$given = @($rotation | Where-Object { [Environment]::GetEnvironmentVariable($_) })
+$signArgs = @('--v4-signing-enabled', 'false')
+if ($given.Count) {
+    if ($given.Count -ne $rotation.Count) { throw 'The prior signer and lineage must be supplied together.' }
+    $lineage = (Resolve-Path -LiteralPath $env:DCO_SIGNING_LINEAGE).Path
+    $previous = (Resolve-Path -LiteralPath $env:DCO_PREVIOUS_STORE).Path
+    $signArgs += @('--lineage', $lineage, '--rotation-min-sdk-version', '33',
+                   '--ks', $previous, '--ks-pass', 'env:DCO_PREVIOUS_PASSWORD', '--next-signer')
+}
+$signArgs += @('--ks', $store, '--ks-key-alias', $env:GODOT_ANDROID_KEYSTORE_RELEASE_USER,
+               '--ks-pass', 'env:GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD')
 [void](New-Item -ItemType Directory -Force -Path $output)
 $unsigned = Join-Path $output 'DontCashOut.unsigned.apk'
 $aligned = Join-Path $output 'DontCashOut.aligned.apk'
@@ -52,10 +67,16 @@ try {
     }
     & $zipalign -f -P 16 4 $unsigned $aligned
     if ($LASTEXITCODE) { throw 'Could not align APK' }
-    & $java -jar $signer sign --ks $store --ks-key-alias $env:GODOT_ANDROID_KEYSTORE_RELEASE_USER --ks-pass env:GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD --v4-signing-enabled false --out $staged $aligned
+    & $java -jar $signer sign @signArgs --out $staged $aligned
     if ($LASTEXITCODE) { throw 'Signing failed' }
     & $java -jar $signer verify --verbose --print-certs $staged
     if ($LASTEXITCODE) { throw 'Signature check failed' }
+    if ($given.Count) {
+        & $java -jar $signer verify --min-sdk-version 24 --max-sdk-version 32 $staged
+        if ($LASTEXITCODE) { throw 'Legacy signature check failed' }
+        & $java -jar $signer verify --min-sdk-version 33 $staged
+        if ($LASTEXITCODE) { throw 'Rotated signature check failed' }
+    }
     & $zipalign -c -P 16 4 $staged
     if ($LASTEXITCODE) { throw 'Alignment check failed' }
     Move-Item -LiteralPath $staged -Destination $release -Force
