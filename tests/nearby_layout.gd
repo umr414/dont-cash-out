@@ -49,6 +49,40 @@ func _buttons(page: Page, bounds: Rect2) -> void:
 		used.append(rect)
 
 
+func _dare_copy(poster: FinalePrint) -> void:
+	var line := "Give the room a weather report."
+	for copy: String in [line, "Do it.", "W".repeat(Stakes.MAX_CHARS),
+			"Make a wish. ".repeat(12), "Try a café in Zürich.", "No dare received."]:
+		poster.typeset(copy)
+		var body := poster._body
+		check(body.get_line_count() >= 1, "Blank dare")
+		check(body.get_line_count()*poster._leading <= FinalePrint.TYPE_AREA.size.y, "Dare too tall")
+		for i in body.get_line_count():
+			check(body.get_line_size(i).x <= FinalePrint.TYPE_AREA.size.x + .1, "Dare exceeds paper")
+		if copy == line:
+			check(body.get_line_count() == 4, "Reference dare should fill four lines")
+		if copy.length() == Stakes.MAX_CHARS:
+			check(body.get_line_count() > 4, "Long word has to wrap")
+
+
+func _final_pages(page: Results, bounds: Rect2) -> void:
+	page.size = bounds.size
+	page.buttons.Next.show()
+	for beat in [Results.Beat.STAKES,Results.Beat.CRASH]:
+		page.beat = beat
+		page.layout()
+		var image := page._content
+		if beat == Results.Beat.STAKES:
+			# Include the projecting corners of the rotated sheet.
+			var rotation := Transform2D(FinalePrint.INCLINE,image.get_center())
+			image = rotation * Rect2(-image.size*.5,image.size)
+		var button := page.buttons.Next.get_rect()
+		check(bounds.encloses(image), "Cropped print")
+		check(bounds.encloses(button.grow(5)), "Cropped finale button")
+		check(button.size.y >= 60, "Small finale button")
+		check(not image.intersects(button.grow(5)), "Print touches finale button")
+
+
 func _run() -> void:
 	root.add_child(party)
 	var entry: Lobby = _page(Lobby,wallet)
@@ -99,7 +133,10 @@ func _run() -> void:
 	board.party = party
 	board.kind = "standings"
 	root.add_child(board)
+	party.winner = 1
 	var finale: Results = _page(Results,wallet)
+	finale._scroll.kill()
+	_dare_copy(finale._print)
 	await create_timer(.26).timeout
 	check(play.buttons.Bank.disabled and play.buttons.Bank.badge == "lock","Locked at six to go")
 	hand.card.total = 18
@@ -127,8 +164,9 @@ func _run() -> void:
 			views += 1
 			var fit := GameLayout.fit(window,level)
 			var bounds := Rect2(Vector2.ZERO,Vector2(fit.x,fit.y))
-			for page in [entry,join,lobby,play,scratch,finale]:
+			for page in [entry,join,lobby,play,scratch]:
 				_buttons(page,bounds)
+			_final_pages(finale,bounds)
 			check(not join.nickname.get_rect().intersects(join.code.get_rect()), "Code covers name")
 			check(not join.code.get_rect().intersects(join.buttons.Join.get_rect()), "Join covers code")
 			check(not entry.nickname.get_rect().intersects(entry.buttons.Host.get_rect()), "Host covers name")

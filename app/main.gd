@@ -169,6 +169,10 @@ func _reprint(node: Node) -> void:
 			_reprint(child)
 
 
+func _poster_ink(enabled: bool) -> void:
+	$Halftone.material.set_shader_parameter("poster", enabled)
+
+
 func _change(where: String) -> void:
 	if changing:
 		return
@@ -191,6 +195,8 @@ func _change(where: String) -> void:
 	queue_redraw()
 	if current == "results" or curtain:
 		music.cover(current == "results")
+	if curtain:
+		_poster_ink(false)
 	match where:
 		"shop": page = SHOP.new()
 		"inventory": page = INVENTORY.new()
@@ -199,7 +205,10 @@ func _change(where: String) -> void:
 		"match":
 			party.hand.preferences(ledger)
 			page = PLAY.new()
-		"results": page = RESULTS.new()
+		"results":
+			var results := RESULTS.new()
+			results.poster_changed.connect(_poster_ink)
+			page = results
 		_: page = HOME.new()
 	page.name = where.capitalize()
 	page.party = party

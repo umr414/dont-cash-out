@@ -1,6 +1,6 @@
-# Don't Cash Out! · Nearby preview
+# Don't Cash Out! · Multiplayer snapshot
 
-[Play the preview](https://umr414.github.io/dont-cash-out/nearby/) · [Android host APK](https://github.com/umr414/dont-cash-out/releases/download/v1.1.0-preview.2/DontCashOut-Nearby.apk) · [HTML game ZIP](https://github.com/umr414/dont-cash-out/releases/download/v1.1.0-preview.2/DontCashOut-Nearby-Web.zip) · [Stable 1.0](https://github.com/umr414/dont-cash-out/releases/tag/v1.0.0)
+[Play the multiplayer snapshot](https://umr414.github.io/dont-cash-out/nearby/) · [Stable 1.0](https://github.com/umr414/dont-cash-out/releases/tag/v1.0.0)
 
 Roll toward the number on your ticket, bank a safe payout or hit the target exactly for double. In Nearby, race up to three friends for bucks. The winner sets a dare for everyone else, including anyone who ran out of hearts. Anyone can pass.
 
@@ -11,7 +11,7 @@ Roll toward the number on your ticket, bank a safe payout or hit the target exac
   <img src="docs/nearby-winner.png" alt="Winner's spotlight" width="24%">
 </p>
 
-This experimental build by [umr414](https://github.com/umr414) installs alongside 1.0 and uses its own saves. The stable [single-player game](https://umr414.github.io/dont-cash-out/) remains available.
+This branch is for multiplayer experiments. The Android snapshot by [umr414](https://github.com/umr414) installs alongside 1.0 and uses its own saves. The stable [single-player game](https://umr414.github.io/dont-cash-out/) remains available.
 
 ## Play together
 
@@ -19,7 +19,7 @@ This experimental build by [umr414](https://github.com/umr414) installs alongsid
 
 **Offline with an Android host.** Connect to the same trusted Wi-Fi network or hotspot. In **Cash Out Nearby**, choose **Multiplayer**, enter a name and tap **Host Table**. Friends with the app can enter the six- or eight-character code under **Join Table**. For a browser guest, tap the host’s code and scan the QR or open the displayed local URL. The phone serves the game. This works without internet.
 
-**At the table.** Use the same preview version on all devices. Choose the target and rules under **Match Settings**. Each player writes a short private dare, then taps **Ready**. The host taps **Start**. The default race is to 500 bucks. Hard Mode locks Cash Out with six or fewer to go and suggests 250 bucks. With Lives on, spending your last heart eliminates you. The last player standing also wins.
+**At the table.** Use the same snapshot on all devices. Choose the target and rules under **Match Settings**. Each player writes a short private dare, then taps **Ready**. The host taps **Start**. The default race is to 500 bucks. Hard Mode locks Cash Out with six or fewer to go and suggests 250 bucks. With Lives on, spending your last heart eliminates you. The last player standing also wins.
 
 Web rooms use [PeerJS Cloud](https://peerjs.com/server/cloud) and Google STUN for setup. Game messages travel directly between devices. Some networks block direct connections. If a web room won’t connect, try the same Wi-Fi or the offline Android option. [Rules, privacy and connection details](docs/nearby.md)
 
@@ -80,7 +80,7 @@ Use a private keystore outside the repository. Supply its path, alias and passwo
 
 The Android preset exports an unsigned staging file. The script checks the notices, aligns the APK, signs it and verifies the result before replacing `builds/android/DontCashOut.apk`. For updates, keep the same application ID and signing key and increment `version/code` in `export_presets.cfg`. The displayed version comes from `project.godot`.
 
-The preview uses its own Android ID `com.umr414.dontcashout.preview` with a single `CN=umr414` signer. The [stable source](https://github.com/umr414/dont-cash-out/tree/v1.0.0) has separate instructions for its historical signing lineage.
+The snapshot uses its own Android ID `com.umr414.dontcashout.preview` with a single `CN=umr414` signer. The [stable source](https://github.com/umr414/dont-cash-out/tree/v1.0.0) has separate instructions for its historical signing lineage.
 
 ## Project map
 
@@ -99,4 +99,4 @@ The preview uses its own Android ID `com.umr414.dontcashout.preview` with a sing
 
 ## Credits
 
-Online room setup uses [PeerJS](third_party/peerjs/) with [license notices](licenses/peerjs.txt). Room invites use a [vendored QR generator](third_party/qr/) under its [MIT license](licenses/qr-generator.txt). Made with [Godot Engine](https://godotengine.org/). See the [engine license](licenses/godot.txt) and [dependency notices](licenses/godot-dependencies.txt). The lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).
+Online room setup uses [PeerJS](third_party/peerjs/) with [license notices](licenses/peerjs.txt). Room invites use a [vendored QR generator](third_party/qr/) under its [MIT license](licenses/qr-generator.txt). Made with [Godot Engine](https://godotengine.org/). See the [engine license](licenses/godot.txt) and [dependency notices](licenses/godot-dependencies.txt). The last panel uses hand-set [Bangers by Vernon Adams](https://github.com/googlefonts/bangers/tree/ca6d2f15db343ee373e9c62a127f3a48cd251228) under the [SIL Open Font License](licenses/bangers-OFL.txt). The other lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).

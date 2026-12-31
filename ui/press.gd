@@ -8,6 +8,8 @@ var badge := ""
 var paint := Ink.YELLOW
 var plain := false
 var point_size := 30
+var corner_radius := 0.0
+var outline_width := 3.5
 var stacked := false
 var instant_down := false
 var frame := 0
@@ -103,7 +105,8 @@ func _draw() -> void:
 	var center := surface.get_center()
 	if not plain:
 		var fill := Ink.SILVER if disabled else paint
-		Ink.panel(self, surface, fill, minf(14, size.y * .17), 3.5, 5.0 - surface.position.y, frame)
+		var radius := corner_radius if corner_radius > 0 else minf(14, size.y * .17)
+		Ink.panel(self, surface, fill, radius, outline_width, 5.0 - surface.position.y, frame)
 	else:
 		var active := focus or (_hover and not disabled) or depth > .05
 		draw_circle(center, 20.0, Ink.YELLOW if active else Ink.PAPER, true, -1, true)
@@ -137,8 +140,9 @@ func _draw() -> void:
 	elif sub.is_empty():
 		Ink.words(self, Rect2(-width/2 + shift, -24, width, 48), title, point_size, Ink.DISPLAY, label_ink)
 	elif sub == "!@#$":
-		Ink.words(self,Rect2(-width/2,-32,width,42),title,point_size,Ink.DISPLAY,label_ink)
-		Ink.words(self,Rect2(-width/2,9,width,19),sub,14,Ink.BOLD,Color(label_ink,.63*_opacity))
+		var h := surface.size.y
+		Ink.words(self,Rect2(-width/2,-.405*h,width,.595*h),title,point_size,Ink.DISPLAY,label_ink)
+		Ink.words(self,Rect2(-width/2,.167*h,width,.24*h),sub,roundi(h*.19),Ink.BOLD,Color(label_ink,.78*_opacity))
 	else:
 		Ink.words(self, Rect2(-width/2, -29, width, 35), title, point_size, Ink.DISPLAY, label_ink)
 		Ink.words(self, Rect2(-width/2, 4, width, 23), sub, 16, Ink.BOLD, label_ink)

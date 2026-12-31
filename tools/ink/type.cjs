@@ -34,4 +34,4 @@ function headline(text,settings,cel){
       type(letter,0,0,w,h))
   }))
 }
-module.exports={type,headline}
+module.exports={type,headline,outlines}

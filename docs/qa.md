@@ -1,6 +1,6 @@
 # Test plan for Nearby
 
-The preview uses its own save, package, page path and release. Check both local and hosted versions. Historical results at the end apply only to the earlier builds.
+The experimental snapshot uses its own save, Android package and page path. Check both local and hosted versions. Historical results at the end apply only to the earlier builds.
 
 ## Multiplayer
 
@@ -16,6 +16,10 @@ The preview uses its own save, package, page path and release. Check both local 
 | End screens | Winner and time, standings, one losing dare at a time, winning dare, three stamps, final button alone, bleep and a gentle fade back to the title. The winning ticket names everyone except the winner, including players who lost their last heart. Long names use a short group label. |
 | Dark paper | Turn on Dark mode. In a blank strip of the background, check that the color varies with Color halftone on, stays registered when opening Settings, and returns to solid slate with printing off. |
 | Theme and sound | Fresh save starts in light mode with 80% music. Change only one player's preferences. Mute the music, reload and check the setting. Check the die, ink, locks, hearts and error messages in both themes. |
+
+### Finale review
+
+Run `godot --path . --script tests/finish_capture.gd` with a graphical renderer. The test writes PNGs to `builds/finale/` using a temporary four-player table. Compare the torn paper, centered dare and three separate words with the [reference captures](nearby.md#at-the-table). Check the star, side marks, button edges and the longest names at phone and landscape sizes. The halftone should disappear with printing off, and the heavier red ink should disappear on returning home.
 
 ## Solo and shared controls
 

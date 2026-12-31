@@ -3,8 +3,11 @@ extends Page
 ## device, but players can read the reveals at their own pace.
 
 enum Beat { SPOTLIGHT, SCORES, CLOSE_CALL, STAKES, CRASH }
+signal poster_changed(active: bool)
+
 var beat := Beat.SPOTLIGHT
 var _order := []
+var _print := FinalePrint.new()
 var _loser := 1
 var _recipients := ""
 var _stage := Control.new()
@@ -34,15 +37,23 @@ func build() -> void:
 func layout() -> void:
 	place(_stage,Rect2(Vector2.ZERO,size))
 	place(_plate,Rect2(Vector2.ZERO,size))
-	var width := minf(size.x - 56,320)
-	var height := 78.0 if beat == Beat.CRASH else 65.0
-	var b := Rect2((size.x-width)*.5,size.y-46*grid.compact-height,width,height)
-	if grid.wide:
-		b.size.x = minf(grid.width,274)
-		b.position = Vector2(grid.second_center()-b.size.x*.5, size.y*.5+52*grid.compact)
-		_content = Rect2(grid.left,26,grid.width,size.y-52)
+	var b: Rect2
+	if beat in [Beat.STAKES,Beat.CRASH]:
+		var crash := beat == Beat.CRASH
+		b = FinalePrint.action_rect(grid,crash)
+		_content = FinalePrint.illustration_rect(grid,crash)
+		buttons.Next.point_size = roundi(b.size.y * (.622 if crash else .61))
+		buttons.Next.corner_radius = b.size.y * .30
+		buttons.Next.outline_width = clampf(b.size.y * .062,4.1,6.3)
 	else:
-		_content = Rect2(17,30,size.x-34,b.position.y-48)
+		var width := minf(size.x - 56,320)
+		b = Rect2((size.x-width)*.5,size.y-46*grid.compact-65,width,65)
+		if grid.wide:
+			b.size.x = minf(grid.width,274)
+			b.position = Vector2(grid.second_center()-b.size.x*.5, size.y*.5+52*grid.compact)
+			_content = Rect2(grid.left,26,grid.width,size.y-52)
+		else:
+			_content = Rect2(17,30,size.x-34,b.position.y-48)
 	place(buttons.Next,b)
 	_stage.queue_redraw()
 	_plate.queue_redraw()
@@ -53,13 +64,13 @@ func step() -> void:
 
 
 func _enter() -> void:
+	poster_changed.emit(beat in [Beat.STAKES,Beat.CRASH])
 	layout()
 	_plate.modulate.a = 0
 	buttons.Next.visible = beat not in [Beat.SPOTLIGHT,Beat.CRASH]
 	buttons.Next.modulate.a = 0
 	buttons.Next.paint = Ink.RED if beat == Beat.CRASH else Ink.PAPER
 	buttons.Next.label("OKAY." if beat == Beat.CRASH else "NEXT","!@#$" if beat == Beat.CRASH else "")
-	buttons.Next.point_size = 37 if beat == Beat.CRASH else 30
 	if beat == Beat.CRASH:
 		_slam()
 		return
@@ -170,22 +181,15 @@ func _background() -> void:
 	if beat in [Beat.SPOTLIGHT,Beat.SCORES]:
 		_spotlight()
 	elif beat == Beat.STAKES:
-		_stage.draw_rect(box,Ink.RED)
-		for i in 4:
-			var origin := Vector2(0 if i%2==0 else size.x,0 if i<2 else size.y)
-			var sign_v := Vector2(1 if i%2==0 else -1, 1 if i<2 else -1)
-			for j in 5:
-				var dir := Vector2.from_angle(.18+j*.283)*sign_v
-				var edge := dir.orthogonal()*(5 if j%2 else 8)
-				var length := (115 if j%2 else 78)*grid.compact
-				_stage.draw_colored_polygon(PackedVector2Array([origin+edge,origin-edge,origin+dir*length]),Ink.BLACK)
+		FinalePrint.battle_lines(_stage,size)
 	else:
 		_stage.draw_rect(box,Ink.sheet())
 		var dots := preload("res://art/icons/dots.png")
 		for i in 4:
 			_stage.draw_set_transform(Vector2(0 if i%2==0 else size.x,0 if i<2 else size.y),
 					0,Vector2(1 if i%2==0 else -1,1 if i<2 else -1))
-			_stage.draw_texture_rect(dots,Rect2(0,0,74,62),false)
+			var extent := Vector2(88,78) if beat == Beat.CRASH else Vector2(74,62)
+			_stage.draw_texture_rect(dots,Rect2(Vector2.ZERO,extent),false)
 		_stage.draw_set_transform(Vector2.ZERO)
 
 
@@ -223,8 +227,11 @@ func _art() -> void:
 	match beat:
 		Beat.SPOTLIGHT: _champion()
 		Beat.SCORES: _scores()
-		Beat.CLOSE_CALL, Beat.STAKES: _dare()
-		Beat.CRASH: _punchline()
+		Beat.CLOSE_CALL: _close_call()
+		Beat.STAKES:
+			var author: Dictionary = _order[0]
+			_print.winning(_plate,_content,author.nick,party.reveals.get(author.id,"No dare received."),_recipients,frame)
+		Beat.CRASH: _print.shout(_plate,_content,_words,frame,ledger.motion)
 
 
 func _champion() -> void:
@@ -272,39 +279,26 @@ func _scores() -> void:
 		Ink.words(_plate,points.grow(-3),"$"+str(row.bucks),mini(26,roundi(height*.55)))
 
 
-func _dare() -> void:
-	var winning := beat == Beat.STAKES
-	var author: Dictionary = _order[0 if winning else _loser]
+func _close_call() -> void:
+	var author: Dictionary = _order[_loser]
 	var copy: String = party.reveals.get(author.id,"No dare received.")
 	var body := _content
-	if not winning:
-		Raffle.banner(_plate,Rect2(body.position.x+9,body.position.y+19,body.size.x-18,49),"CLOSE CALLS",frame,Ink.YELLOW)
-		body = body.grow_side(SIDE_TOP,-88)
-	var height := minf(body.size.y-42,winning_height(copy,body.size.x))
+	Raffle.banner(_plate,Rect2(body.position.x+9,body.position.y+19,body.size.x-18,49),"CLOSE CALLS",frame,Ink.YELLOW)
+	body = body.grow_side(SIDE_TOP,-88)
+	var height := minf(body.size.y-42,_ticket_height(copy,body.size.x))
 	var rect := Rect2(body.position.x,body.get_center().y-height*.5-16,body.size.x,height)
-	Raffle.ticket(_plate,rect,Ink.PAPER if winning else Ink.BLUE,frame,not winning)
+	Raffle.ticket(_plate,rect,Ink.BLUE,frame)
 	var left := rect.position.x + 24
 	var w := rect.size.x - 48
 	var heading_h := minf(65, height*.255)
 	var line := rect.position.y + heading_h
 	Ink.words(_plate,Rect2(left,rect.position.y+3,w,heading_h-4),author.nick.to_upper()+"’S DARE",29)
 	_plate.draw_line(Vector2(left,line),Vector2(left+w,line),Ink.BLACK,2.7,true)
-	var bottom := 61.0 if winning else 12.0
-	var area := Rect2(left,line+9,w,height-heading_h-9-bottom)
-	_quote(area,copy.to_upper())
-	if winning:
-		var y := rect.end.y-55
-		_plate.draw_line(Vector2(left,y),Vector2(left+w,y),Ink.BLACK,2.6,true)
-		var label := "FOR " + _recipients
-		if Ink.DISPLAY.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x > w:
-			label = "EVERYONE BUT " + author.nick.to_upper()
-		Ink.words(_plate,Rect2(left,y+3,w,25),label,20)
-		Ink.words(_plate,Rect2(left,y+27,w,20),"Anyone can pass.",15,Ink.BOLD)
-	else:
-		Ink.on_paper(_plate,Rect2(body.position.x,rect.end.y+5,body.size.x,35),"You got lucky.",23,Ink.BOLD)
+	_quote(Rect2(left,line+9,w,height-heading_h-21),copy.to_upper())
+	Ink.on_paper(_plate,Rect2(body.position.x,rect.end.y+5,body.size.x,35),"You got lucky.",23,Ink.BOLD)
 
 
-func winning_height(copy: String, width: float) -> float:
+func _ticket_height(copy: String, width: float) -> float:
 	return clampf(width*.78+copy.length()*1.35,248,454)
 
 
@@ -319,27 +313,3 @@ func _quote(box: Rect2, value: String) -> void:
 		px -= 1
 	var pos := Vector2(box.position.x,box.get_center().y-extent.y*.5+Ink.DISPLAY.get_ascent(px))
 	_plate.draw_multiline_string(Ink.DISPLAY,pos,value,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,px,-1,Ink.BLACK,flags)
-
-
-func _punchline() -> void:
-	var lines := ["DON’T","CRASH","OUT!"]
-	var box := _content.grow(-6)
-	var step_y := minf(box.size.x*.45,box.size.y*.302)
-	for i in 3:
-		var progress: float = _words[i]
-		if progress < .01:
-			continue
-		var px := 106
-		var span := Ink.DISPLAY.get_string_size(lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
-		var stretch := Vector2(box.size.x*.935/span,step_y/85.0)
-		var center := box.get_center()+Vector2(0,(i-1)*step_y)
-		var scale_to := lerpf(1.47,1.0,progress) if ledger.motion else 1.0
-		_plate.draw_set_transform(center,-.092 + .023 * i,stretch*scale_to)
-		var base := Vector2(-span*.5,35)
-		var opacity := minf(1,progress*2)
-		var black := Color(Ink.BLACK,opacity)
-		_plate.draw_string_outline(Ink.DISPLAY,base+Vector2(0,7),lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,px,6,black)
-		_plate.draw_string(Ink.DISPLAY,base+Vector2(0,7),lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,px,black)
-		_plate.draw_string_outline(Ink.DISPLAY,base,lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,px,5,black)
-		_plate.draw_string(Ink.DISPLAY,base,lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(Ink.RED,opacity))
-	_plate.draw_set_transform(Vector2.ZERO)

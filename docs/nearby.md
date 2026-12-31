@@ -1,4 +1,4 @@
-# Nearby · preview 2
+# Nearby · multiplayer snapshot
 
 **Race to the buck target before your friends do.** The winner sets a dare for every other player. Anyone can pass.
 
@@ -10,7 +10,7 @@
 | Browser on a phone or computer | Open the [web preview](https://umr414.github.io/dont-cash-out/nearby/) on each device. Enter different names. Choose **Host Web Room** on one device. On each other device choose **Join Table**, enter the seven-character code and confirm. The host can also tap the code to share a link or QR. |
 | Godot on a computer | Run the Web export first to include the local guest page. Choose the network address that the guests can reach. |
 
-Use preview 2 on all devices. Room codes have no spaces. Browser rooms use seven characters and need internet access for setup. Entering a web code in the Android preview opens the browser for that game. Native Android rooms use six or eight characters. They work offline, including for browser guests who load the game directly from the host.
+Use the same snapshot on all devices. Room codes have no spaces. Browser rooms use seven characters and need internet access for setup. Entering a web code in the Android preview opens the browser for that game. Native Android rooms use six or eight characters. They work offline, including for browser guests who load the game directly from the host.
 
 A browser guest needs WebAssembly and WebGL 2. Keep the game in the foreground. On a phone, allow local network access if prompted. If a camera cannot read the code, type the displayed local URL including the part after `#`. A guest Wi-Fi network that isolates devices can prevent joining. Try a private hotspot instead.
 
@@ -25,6 +25,11 @@ The host picks a goal between 50 and 750 bucks in steps of 25, plus **Lives** an
 - Tap the arrows on the blue ticket to cycle through rivals. Its square die shows the latest throw, beside their total and target. The counters show bucks, points and tickets. Tap the center for the full standings and hearts.
 - The host confirms the first player at or above the goal, or the last player with hearts. Active seats rank by bucks. Ties share a place. Eliminated players rank below the others in reverse elimination order.
 - Read the standings and each losing dare, then reveal the winning one. It applies to everyone except the winner, including eliminated players, regardless of rank or ties. Tap **OKAY.** to return to the title. The solo wallet is unchanged.
+
+<p>
+  <img src="nearby-dare.png" alt="Mia’s winning dare on torn paper, addressed to Ace, Sol and Bo" width="32%">
+  <img src="nearby-crash.png" alt="Don’t Crash Out in three stamped lines with a yellow star" width="32%">
+</p>
 
 ## Match length
 
@@ -53,5 +58,5 @@ Until the winner is confirmed, each proposed dare stays in memory on its author'
 
 - `party/table_session.gd` coordinates a single table. `table_link.gd` switches between local sockets, browser WebRTC and a same-browser diagnostic. `platform/web/rooms.js` manages the web connections. `guest_page.gd` serves only the specified compressed runtime files.
 - `party/table_rules.gd` checks actions, evaluates the standings and declares the winner. `match_hand.gd` reuses the solo ticket and payout logic. Only a command such as spin or land is submitted. The host reproduces the draw and publishes the result. This is a friends-only prototype with predictable shared seeds, unsuitable for wagers.
-- `ui/lobby.gd`, `match_options.gd` and `table_sheet.gd` handle names, rules and invitations. `score_ticket.gd` and `standings.gd` reuse the same counter reels. `results.gd` stages the reveal locally.
+- `ui/lobby.gd`, `match_options.gd` and `table_sheet.gd` handle names, rules and invitations. `score_ticket.gd` and `standings.gd` reuse the same counter reels. `results.gd` stages the reveal locally. `finale_print.gd` fits the winning dare to the paper and stamps each word of the final panel separately. The three ink frames for each element come from `tools/ink/finale.cjs`.
 - Build with `tools/web.ps1` before `tools/android.ps1`. `tools/bundle-web.ps1` makes the standalone upload ZIP. Only the APK includes the precompressed copy of the browser build.
