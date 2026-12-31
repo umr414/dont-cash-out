@@ -7,11 +7,14 @@ The preview uses its own save, package, page path and release. Check both local 
 | Check | Expected |
 | --- | --- |
 | Install beside 1.0 | Both launch. The preview starts with a fresh wallet and asks for no game account. |
+| Web room | Open two independent browsers. Host on one, then use Join Table on the other. Try both the seven-character code and the invite link. Lowercase letters normalize and spaces disappear. Close the setup connection at the deal and verify a live roll. |
+| Local only | Block all browser requests outside the host’s LAN address. A guest can still load the game, join, finish and see every dare. PeerJS should stay unloaded. |
 | Host, QR and manual join | Same Wi-Fi or hotspot, Android app hosting. Android joins with a code. Browser loads the game from the phone. Wrong code, duplicate name and full lobby give a visible refusal. |
 | Rules | Guests can read the rules. Only the host can save them. Changes clear Ready votes. A player editing a proposal cannot start. |
 | Privacy | Inspect the Ready packet. No name or dare text is needed with that vote. Dares leave their devices only after a confirmed result. |
 | Finishing | Check a photo finish, last survivor, a tie for last, host leaving at the scores and a disconnect mid-game. Only a completed match reveals dares. |
-| End screens | Winner and time, standings, one losing dare at a time, winning dare, three stamps, final button alone, bleep and a gentle fade back to the title. |
+| End screens | Winner and time, standings, one losing dare at a time, winning dare, three stamps, final button alone, bleep and a gentle fade back to the title. The winning ticket names everyone except the winner, including players who lost their last heart. Long names use a short group label. |
+| Dark paper | Turn on Dark mode. In a blank strip of the background, check that the color varies with Color halftone on, stays registered when opening Settings, and returns to solid slate with printing off. |
 | Theme and sound | Fresh save starts in light mode with 80% music. Change only one player's preferences. Mute the music, reload and check the setting. Check the die, ink, locks, hearts and error messages in both themes. |
 
 ## Solo and shared controls
@@ -54,13 +57,16 @@ With Godot 4.8, use `./tools/web.ps1 -Godot 'path/to/godot'`. The build fails on
 - `tests/roll_input.gd` checks overlapping score fades, alternating between the button and the die, and losing focus mid-throw. It runs with motion on and off against an isolated wallet.
 - `tests/layout.gd` resizes the real controls through 20 viewport sizes and five interface scales. It checks bounds, overlap, scratch alignment, die input, controls and dialog fit with simulated safe margins.
 - `tools/web-test.cjs` drives Chromium at phone size. It uses real input and records screenshots in `builds/review/`. The suite also seeds disposable browser saves to reproduce rare boundary states independently of luck.
+- `tools/table-test.cjs` uses the local `?tabs=1` diagnostic for same-browser tests. It runs without internet.
+- `tools/web-room-test.cjs` is opt-in. It opens two independent Chromium processes and contacts PeerJS Cloud and Google STUN. It verifies a compact room code, private votes, signaling shutdown and a direct roll.
 - The artwork is reproducible with `npm run art` in `tools/`. A clean run matched all 28 game PNGs and the three Android launcher layers byte for byte.
 
-After installing the tools as described in the README, run the following from the project root. For the first command, serve the Web export at port 8759.
+After installing the tools as described in the README, run the following from the project root. For the first three commands, serve the Web export at port 8759.
 
 ```powershell
 node tools/web-test.cjs
 node tools/table-test.cjs
+node tools/web-room-test.cjs
 node tools/web-test.cjs https://umr414.github.io/dont-cash-out/nearby/
 node tools/pack-local.cjs
 node tools/web-test.cjs --offline

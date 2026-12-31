@@ -29,6 +29,14 @@ Invoke-CashOutGodot -Parameters @('--script', 'tests/layout.gd')
 Invoke-CashOutGodot -Parameters @('--script', 'tests/nearby.gd')
 Invoke-CashOutGodot -Parameters @('--script', 'tests/nearby_layout.gd')
 Invoke-CashOutGodot -Parameters @($mode, 'Web', $target)
+$html = [IO.File]::ReadAllText($target)
+$marker = '/* DCO_ROOMS */'
+if (!$html.Contains($marker)) { throw 'Missing room bridge in Web shell' }
+$rooms = [IO.File]::ReadAllText((Join-Path $root 'platform/web/rooms.js'))
+[IO.File]::WriteAllText($target,$html.Replace($marker,$rooms),[Text.UTF8Encoding]::new($false))
+# This optional resource is only requested after an online room is chosen.
+# The APK's local guest export intentionally excludes it.
+Copy-Item -LiteralPath (Join-Path $root 'third_party/peerjs/peerjs.min.js') -Destination $output
 Copy-Item -LiteralPath (Join-Path $root 'art/icons/wordmark.png') -Destination $output
 [void](New-Item -ItemType Directory -Force -Path (Join-Path $output 'licenses'))
 Get-ChildItem -LiteralPath (Join-Path $root 'licenses'), (Join-Path $root 'art/fonts') -Filter '*.txt' | Copy-Item -Destination (Join-Path $output 'licenses')

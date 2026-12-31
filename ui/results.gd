@@ -6,7 +6,7 @@ enum Beat { SPOTLIGHT, SCORES, CLOSE_CALL, STAKES, CRASH }
 var beat := Beat.SPOTLIGHT
 var _order := []
 var _loser := 1
-var _last := ""
+var _recipients := ""
 var _stage := Control.new()
 var _plate := Control.new()
 var _content: Rect2
@@ -18,12 +18,7 @@ var _ready_at := 0
 
 func build() -> void:
 	_order = TableRules.ranked(party.rows)
-	var bottom: Array[String] = []
-	var last: Dictionary = _order[-1]
-	for row: Dictionary in _order:
-		if row.id == last.id or (not last.out and last.bucks == row.bucks):
-			bottom.append(row.nick)
-	_last = " + ".join(bottom).to_upper()
+	_recipients = " + ".join(TableRules.dare_recipients(_order,party.winner)).to_upper()
 	add_child(_stage)
 	_stage.add_child(_plate)
 	for layer in [_stage,_plate]:
@@ -294,13 +289,17 @@ func _dare() -> void:
 	var line := rect.position.y + heading_h
 	Ink.words(_plate,Rect2(left,rect.position.y+3,w,heading_h-4),author.nick.to_upper()+"’S DARE",29)
 	_plate.draw_line(Vector2(left,line),Vector2(left+w,line),Ink.BLACK,2.7,true)
-	var bottom := 52.0 if winning else 12.0
+	var bottom := 61.0 if winning else 12.0
 	var area := Rect2(left,line+9,w,height-heading_h-9-bottom)
 	_quote(area,copy.to_upper())
 	if winning:
-		var y := rect.end.y-46
+		var y := rect.end.y-55
 		_plate.draw_line(Vector2(left,y),Vector2(left+w,y),Ink.BLACK,2.6,true)
-		Ink.words(_plate,Rect2(left,y+4,w,32),_last+" CAN PASS.",19)
+		var label := "FOR " + _recipients
+		if Ink.DISPLAY.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x > w:
+			label = "EVERYONE BUT " + author.nick.to_upper()
+		Ink.words(_plate,Rect2(left,y+3,w,25),label,20)
+		Ink.words(_plate,Rect2(left,y+27,w,20),"Anyone can pass.",15,Ink.BOLD)
 	else:
 		Ink.on_paper(_plate,Rect2(body.position.x,rect.end.y+5,body.size.x,35),"You got lucky.",23,Ink.BOLD)
 

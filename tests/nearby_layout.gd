@@ -55,6 +55,9 @@ func _run() -> void:
 	var join: Lobby = _page(Lobby,wallet)
 	join.screen = Lobby.Screen.JOIN
 	join._sync()
+	join.code.text = " ab c 23 4"
+	join._compact_code(join.code.text)
+	check(join.code.text == "ABC234", "No spaces in entered code")
 	var rule := TableRules.new()
 	for i in range(1,5):
 		rule.join(i,"WWWWWWWWW" + str(i))
@@ -65,6 +68,7 @@ func _run() -> void:
 	party._rules = rule
 	party._refresh(rule.snapshot())
 	var lobby: Lobby = _page(Lobby,wallet)
+	check(lobby.buttons.Invite.title == party.code and not lobby.buttons.Invite.title.contains(" "), "No spaces in lobby code")
 	var settings := Options.new()
 	settings.ledger = wallet
 	settings.party = party

@@ -42,6 +42,17 @@ static func place(ordered: Array, index: int) -> int:
 	return index + 1
 
 
+static func dare_recipients(list: Array, winning_seat: int) -> PackedStringArray:
+	# An elimination changes the standings, not who takes the dare.
+	var names := PackedStringArray()
+	if lookup(list, winning_seat).is_empty():
+		return names
+	for row: Dictionary in list:
+		if row.id != winning_seat:
+			names.append(row.nick)
+	return names
+
+
 func join(seat: int, nickname: String) -> String:
 	if started:
 		return "The match has already started."

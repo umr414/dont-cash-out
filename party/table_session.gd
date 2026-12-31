@@ -9,9 +9,10 @@ signal refused(reason: String)
 
 enum Phase { OFF, CONNECTING, LOBBY, PLAYING, FINAL }
 const HOST := TableLink.HOST
-const VERSION := 2
+# Don't mix builds that disagree about who takes the winning dare.
+const VERSION := 3
 const GONE := "Table closed. No dare this time."
-const NO_ROOM := "Check the code and try again."
+const NO_ROOM := "Check the code and game version."
 const WEB_TIMEOUT := 90000
 
 var link := TableLink.new()
@@ -45,11 +46,20 @@ func _ready() -> void:
 	link.received.connect(_receive)
 	link.entered.connect(_hello)
 	link.departed.connect(_disconnected)
+	link.setup_failed.connect(_fail)
 	set_process(false)
 
 
 func hosting() -> bool:
 	return id == HOST
+
+
+func invite_url() -> String:
+	if not hosting():
+		return ""
+	if link.online:
+		return RoomCode.WEB_GAME + code
+	return RoomCode.web_url(address,code) if web_available else ""
 
 
 func mine() -> Dictionary:
@@ -79,7 +89,7 @@ func host(player: String, adapter := "") -> String:
 		return error
 	address = adapter
 	if link.web:
-		code = RoomCode.web_code()
+		code = RoomCode.web_code(not link.supports_web_rooms())
 	else:
 		if address.is_empty():
 			var options := RoomCode.networks()
@@ -98,6 +108,9 @@ func host(player: String, adapter := "") -> String:
 		web_available = guest_page.start(address)
 	_rules = TableRules.new()
 	_rules.join(id, nick)
+	if link.online:
+		phase = Phase.CONNECTING
+		return ""
 	phase = Phase.LOBBY
 	set_process(link.tabs)
 	_publish()
@@ -113,7 +126,19 @@ func join(player: String, invitation: String, local_test := false) -> String:
 		return error
 	code = RoomCode.compact(invitation)
 	address = RoomCode.address_for(code)
-	if address.is_empty() and not (link.web and RoomCode.is_tab_code(code)):
+	var browser := RoomCode.is_browser_code(code)
+	if browser and not link.supports_web_rooms():
+		# Only an explicit seven-character web join leaves the Android app.
+		# The fragment is read by the game and stays out of HTTP requests.
+		var url := RoomCode.WEB_GAME + code + "." + nick.uri_encode()
+		if link.web:
+			JavaScriptBridge.get_interface("cashNearby").follow(RoomCode.WEB_GAME + code,nick)
+		elif OS.shell_open(url) != OK:
+			return "Open the web preview to join."
+		return "Joining in your browser."
+	if RoomCode.is_tab_code(code) and (not link.web or link.supports_web_rooms()):
+		return "Test code. Ask for a new web room."
+	if address.is_empty() and not browser and not (link.web and RoomCode.is_tab_code(code)):
 		return "Check the room code."
 	if link.web and not address.is_empty():
 		var bridge := JavaScriptBridge.get_interface("cashNearby")
@@ -132,7 +157,7 @@ func join(player: String, invitation: String, local_test := false) -> String:
 		phase = Phase.OFF
 		return "Can't connect. Check your network."
 	id = link.id
-	set_process(link.tabs)
+	set_process(link.tabs or link.online)
 	return ""
 
 
@@ -140,6 +165,11 @@ func _hello() -> void:
 	if phase != Phase.CONNECTING:
 		return
 	id = link.id
+	if hosting():
+		phase = Phase.LOBBY
+		set_process(true)
+		_publish()
+		return
 	link.send(HOST, {"kind":"hello", "version":VERSION, "code":code, "nick":nick})
 
 
@@ -220,6 +250,8 @@ func _refresh(data: Dictionary) -> void:
 	goal = int(data.goal)
 	lives = data.lives
 	revision = int(data.revision)
+	if data.started and not at_stakes():
+		link.seal()
 	phase = Phase.FINAL if data.finished else (Phase.PLAYING if data.started else Phase.LOBBY)
 	if phase == Phase.FINAL:
 		# A ready packet carries only a vote. Proposals first travel after
@@ -320,7 +352,7 @@ func _host_message(data: Dictionary) -> void:
 
 
 func _process(_delta: float) -> void:
-	# BroadcastChannel has no disconnect event if a tab crashes.
+	# Catch a crashed tab or a suspended phone with no usable close event.
 	var now := Time.get_ticks_msec()
 	if now < _ping_at:
 		return
@@ -368,7 +400,7 @@ func leave() -> void:
 		for row in rows:
 			if row.id != id:
 				link.send(row.id, {"kind":"bye"})
-	elif link.tabs and phase != Phase.OFF:
+	elif (link.tabs or link.online) and phase != Phase.OFF:
 		link.send(HOST, {"kind":"bye"})
 	if hand and hand.action.is_connected(_act):
 		hand.action.disconnect(_act)

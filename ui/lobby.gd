@@ -26,6 +26,8 @@ var _focus_field: Control
 var _veil := Control.new()
 var _keyboard_space := 0.0
 var _browser: JavaScriptObject
+var _web_room := false
+var _android_guest := false
 
 
 func build() -> void:
@@ -37,6 +39,8 @@ func build() -> void:
 	add_child(_veil)
 	if party.link.web:
 		_browser = JavaScriptBridge.get_interface("cashNearby")
+		_web_room = party.link.supports_web_rooms()
+		_android_guest = _browser != null and not str(_browser.guestAddress()).is_empty()
 	if not party.link.web:
 		_addresses = RoomCode.networks()
 	nickname.placeholder_text = "Your name"
@@ -44,6 +48,7 @@ func build() -> void:
 	nickname.text = party.nick
 	code.placeholder_text = "Room code"
 	code.max_length = 12
+	code.text_changed.connect(_compact_code)
 	for field: LineEdit in [nickname,code]:
 		_style(field)
 		field.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -82,7 +87,10 @@ func build() -> void:
 	party.refused.connect(_refused)
 	if party.phase == TableSession.Phase.LOBBY:
 		screen = Screen.TABLE
-	elif party.link.web and not party.invite_consumed:
+	elif _android_guest or (party.link.web and not party.invite_consumed):
+		if _android_guest:
+			screen = Screen.JOIN
+		var first_visit := not party.invite_consumed
 		party.invite_consumed = true
 		var bridge := JavaScriptBridge.get_interface("cashNearby")
 		var invite := str(bridge.invitation()) if bridge else ""
@@ -92,13 +100,22 @@ func build() -> void:
 			# entered a name on the hosted page can carry it across.
 			var fields := RoomCode.invitation_parts(invite)
 			code.text = fields.code
-			nickname.text = fields.nick
-			if not nickname.text.is_empty():
+			if first_visit and not fields.nick.is_empty():
+				nickname.text = fields.nick
 				_join.call_deferred()
 	_sync()
 	if party.last_message != "":
 		_say(party.last_message)
 		party.last_message = ""
+
+
+func _compact_code(text: String) -> void:
+	var compact := RoomCode.compact(text)
+	if text == compact:
+		return
+	var caret := RoomCode.compact(text.left(code.caret_column)).length()
+	code.text = compact
+	code.caret_column = caret
 
 
 func _style(field: Control) -> void:
@@ -207,11 +224,16 @@ func _cycle_address() -> void:
 
 
 func _host() -> void:
-	if screen != Screen.PICK:
+	if screen != Screen.PICK or _connecting or locked:
 		return
+	if _focus_field:
+		_focus_field.release_focus()
 	var address := "" if _addresses.is_empty() else _addresses[_adapter]
 	var message := party.host(nickname.text,address)
 	_say(message)
+	if party.phase == TableSession.Phase.CONNECTING:
+		_connecting = true
+		_sync()
 
 
 func _join() -> void:
@@ -269,9 +291,18 @@ func _sync() -> void:
 	code.editable = not _connecting
 	_draft_layer.visible = table
 	buttons.Host.visible = screen == Screen.PICK
-	buttons.Host.label("HOST IN TABS" if party.link.web else "HOST TABLE", "", "people")
+	buttons.Host.enable(not _connecting)
+	if _web_room:
+		buttons.Host.label("OPENING…" if _connecting else "HOST WEB ROOM", "", "people",_connecting)
+	elif party.link.web:
+		buttons.Host.point_size = 23
+		buttons.Host.label("TEST IN TWO TABS","This device only")
+		buttons.Host.paint = Ink.BLUE
+		buttons.Join.paint = Ink.RED
+	else:
+		buttons.Host.label("HOST TABLE", "", "people")
 	buttons.Join.visible = not table
-	buttons.Join.label("CONNECTING" if _connecting else "JOIN TABLE")
+	buttons.Join.label("CONNECTING" if _connecting and screen == Screen.JOIN else "JOIN TABLE")
 	buttons.Join.enable(not _connecting)
 	buttons.Adapter.visible = _addresses.size() > 1 and screen == Screen.PICK
 	if buttons.Adapter.visible:
@@ -287,7 +318,8 @@ func _sync() -> void:
 		_is_ready = party.mine().ready and not _editing
 		draft.editable = not _is_ready
 		draft.focus_mode = FOCUS_ALL if draft.editable else FOCUS_NONE
-		buttons.Invite.label(RoomCode.printed(party.code), "TAP TO INVITE" if party.hosting() else "ROOM CODE")
+		var subtitle := "TAP TO INVITE" if party.hosting() else "ROOM CODE"
+		buttons.Invite.label(party.code, "THIS DEVICE ONLY" if party.link.tabs else subtitle)
 		buttons.Rules.label("MATCH SETTINGS" if party.hosting() else "MATCH RULES",
 			"Hard " + ("ON" if party.hard else "OFF"))
 		buttons.Edit.visible = _is_ready
@@ -331,8 +363,15 @@ func back() -> void:
 		Screen.JOIN:
 			party.leave()
 			_connecting = false
-			_swap_to(Screen.PICK)
-		_: go("home")
+			if _android_guest:
+				go("home")
+			else:
+				_swap_to(Screen.PICK)
+		_:
+			if _connecting:
+				party.leave()
+				_connecting = false
+			go("home")
 
 
 func layout() -> void:
@@ -423,15 +462,26 @@ func _draw() -> void:
 	Raffle.banner(self,_box,"MULTIPLAYER" if screen == Screen.PICK else "JOIN TABLE",frame)
 	var y := _box.end.y + 12*u
 	Ink.on_paper(self,Rect2(x,y,w,30*u),"2–4 PLAYERS  ·  RACE TO 500 BUCKS",20)
-	Ink.on_paper(self,Rect2(x,y+32*u,w,24*u),"Bank bucks. Last place gets the winner’s dare.",16,Ink.BOLD)
-	var hint := "Use the same Wi-Fi or hotspot."
-	if party.link.web:
-		hint = "Use an Android host’s code or try two tabs."
+	Ink.on_paper(self,Rect2(x,y+32*u,w,24*u),"Win and everyone else does your dare.",16,Ink.BOLD)
+	var hint := "Host offline on Wi-Fi or a hotspot."
+	if _web_room:
+		hint = "Play from different phones or computers."
+	elif _android_guest:
+		hint = "Keep both devices on the same Wi-Fi."
+	elif party.link.web:
+		hint = "Local test. Use two tabs on this device."
 	Ink.on_paper(self,Rect2(x,y+58*u,w,24*u),hint,16,Ink.BODY)
 	if screen == Screen.JOIN:
-		Ink.on_paper(self,Rect2(x,y+84*u,w,24*u),"Ask the host for the room code.",16,Ink.BODY)
+		var tip := "Web codes open in your browser." if not party.link.web else "Enter the host’s room code."
+		if _android_guest and not code.text.is_empty() and nickname.text.is_empty():
+			tip = "Your code is filled in. Add your name."
+		Ink.on_paper(self,Rect2(x,y+84*u,w,24*u),tip,16,Ink.BODY)
 	elif not grid.wide and not buttons.Adapter.visible:
-		var copy := "Tab hosting works in this browser only." if party.link.web else "Your solo wallet stays separate."
+		var copy := "Your solo wallet stays separate."
+		if _web_room:
+			copy = "Web rooms use PeerJS to connect."
+		elif party.link.web:
+			copy = "Tab tests stay on this device."
 		Ink.on_paper(self, Rect2(grid.right,buttons.Join.get_rect().end.y+7*u,w,26*u),copy,15,Ink.BODY)
 
 
@@ -468,7 +518,7 @@ func _draw_table() -> void:
 	var x := _box.position.x
 	var y := _box.position.y
 	Ink.on_paper(self,Rect2(x,y,w,32*u),"SET THE STAKES",29)
-	Ink.on_paper(self,Rect2(x,y+34*u,w,23*u),"If I win, last place has to…",17,Ink.BOLD)
+	Ink.on_paper(self,Rect2(x,y+34*u,w,23*u),"If I win, everyone else has to…",17,Ink.BOLD)
 	if _error.is_empty():
 		Ink.words(self,_notice.get_rect(),"Keep it safe. Anyone can pass.",14,Ink.BOLD,_notice.get_theme_color("font_color"))
 

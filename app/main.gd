@@ -52,7 +52,7 @@ func _ready() -> void:
 	var invited := false
 	if OS.has_feature("web"):
 		var guest := JavaScriptBridge.get_interface("cashNearby")
-		invited = guest and not str(guest.guestAddress()).is_empty()
+		invited = guest and (not str(guest.invitation()).is_empty() or not str(guest.guestAddress()).is_empty())
 	_change("nearby" if invited else ("play" if ledger.card else "home"))
 
 

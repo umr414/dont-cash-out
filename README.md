@@ -1,8 +1,8 @@
 # Don't Cash Out! · Nearby preview
 
-[Play the preview](https://umr414.github.io/dont-cash-out/nearby/) · [Android host APK](https://github.com/umr414/dont-cash-out/releases/download/v1.1.0-preview.1/DontCashOut-Nearby.apk) · [HTML game ZIP](https://github.com/umr414/dont-cash-out/releases/download/v1.1.0-preview.1/DontCashOut-Nearby-Web.zip) · [Stable 1.0](https://github.com/umr414/dont-cash-out/releases/tag/v1.0.0)
+[Play the preview](https://umr414.github.io/dont-cash-out/nearby/) · [Android host APK](https://github.com/umr414/dont-cash-out/releases/download/v1.1.0-preview.2/DontCashOut-Nearby.apk) · [HTML game ZIP](https://github.com/umr414/dont-cash-out/releases/download/v1.1.0-preview.2/DontCashOut-Nearby-Web.zip) · [Stable 1.0](https://github.com/umr414/dont-cash-out/releases/tag/v1.0.0)
 
-Roll toward the number on your ticket, bank a safe payout or hit the target exactly for double. In Nearby, race up to three friends for bucks. Last place gets the winner’s dare and can always pass.
+Roll toward the number on your ticket, bank a safe payout or hit the target exactly for double. In Nearby, race up to three friends for bucks. The winner sets a dare for everyone else, including anyone who ran out of hearts. Anyone can pass.
 
 <p>
   <img src="docs/nearby-home.png" alt="Preview title screen" width="24%">
@@ -15,14 +15,13 @@ This experimental build by [umr414](https://github.com/umr414) installs alongsid
 
 ## Play together
 
-1. Connect everyone to the same trusted Wi-Fi or phone hotspot. Keep the host app open.
-2. In the **Cash Out Nearby** Android app, select **Multiplayer**, enter your name and tap **Host Table**. Tap the room code to show the QR.
-3. Friends scan the QR with their phone camera to play in a browser, or enter the room code under **Join Table** in the Android preview. Open the QR link directly if an embedded browser blocks navigation.
-4. Choose the target and rules under **Match Settings**. Each player writes a short private dare, then taps **Ready**. Once all players are ready, the host taps **Start**.
+**Phone and laptop, both in a browser.** Open the [web preview](https://umr414.github.io/dont-cash-out/nearby/) on each device. Choose **Multiplayer** and enter different names. On one device, tap **Host Web Room**. On the other, choose **Join Table**, enter the seven-character code without spaces and confirm. You can also tap the host’s code and scan the QR. Keep the host in the foreground.
 
-The default race is to 500 bucks. Hard Mode locks Cash Out with six or fewer to go and suggests 250 bucks. With Lives on, spending your last heart eliminates you. Last player standing also wins. [All multiplayer rules and connection details](docs/nearby.md)
+**Offline with an Android host.** Connect to the same trusted Wi-Fi network or hotspot. In **Cash Out Nearby**, choose **Multiplayer**, enter a name and tap **Host Table**. Friends with the app can enter the six- or eight-character code under **Join Table**. For a browser guest, tap the host’s code and scan the QR or open the displayed local URL. The phone serves the game. This works without internet.
 
-For a quick test on one device, open the preview in two tabs of the same browser. Use **Host in Tabs** in one and **Join Table** in the other. For separate devices use the Android host. No accounts or external game server are needed.
+**At the table.** Use the same preview version on all devices. Choose the target and rules under **Match Settings**. Each player writes a short private dare, then taps **Ready**. The host taps **Start**. The default race is to 500 bucks. Hard Mode locks Cash Out with six or fewer to go and suggests 250 bucks. With Lives on, spending your last heart eliminates you. The last player standing also wins.
+
+Web rooms use [PeerJS Cloud](https://peerjs.com/server/cloud) and Google STUN for setup. Game messages travel directly between devices. Some networks block direct connections. If a web room won’t connect, try the same Wi-Fi or the offline Android option. [Rules, privacy and connection details](docs/nearby.md)
 
 ## Play solo
 
@@ -47,7 +46,7 @@ Use the **gear** beside **?**. The game previews your changes as you drag.
 - Adjust **Sound effects** and **Music** separately. The speaker on the title screen mutes both. Music starts at 80% on fresh saves and softens under open panels. Drag it to zero to silence only the music.
 - Use **Dark mode** to switch between ivory and slate paper on this device.
 - Set **Interface size** from 80% to 115%. The game fits the screen and switches to two columns in landscape. The settings panel stays in place while you adjust the size.
-- **Color halftone** adds a four-color print texture to the paper, artwork, buttons and die. Switch it off for the original flat fills.
+- **Color halftone** adds a four-color print texture to ivory and slate paper, artwork, buttons and the die. Switch it off for the original flat fills.
 - Turn off **Line wobble** to keep the ink still. **Roll animation** controls the spinning die independently.
 - **Reset Progress** asks for confirmation. It clears the current ticket, balances and records, keeps your settings and starts you over with three tickets and the guide.
 
@@ -89,7 +88,7 @@ The preview uses its own Android ID `com.umr414.dontcashout.preview` with a sing
 | --- | --- |
 | `app/` | Main scene, safe margins, navigation and page transitions |
 | `game/` | Standalone ticket rules, wallet transactions and save recovery |
-| `party/` | Race rules, per-player hands, private proposals, invites and local transport |
+| `party/` | Race rules, per-player hands, private proposals, invites and network connections |
 | `ui/` | Responsive pages, practice, settings, shared buttons, sliders, text and foil mask |
 | `dice/` | Rigid body, collision tray, beveled mesh and unlit ink shaders |
 | `art/` | Printed animation strips, icons, fonts and font licenses |
@@ -100,4 +99,4 @@ The preview uses its own Android ID `com.umr414.dontcashout.preview` with a sing
 
 ## Credits
 
-Room invites use a [vendored QR generator](third_party/qr/) under its [MIT license](licenses/qr-generator.txt). Made with [Godot Engine](https://godotengine.org/). See the [engine license](licenses/godot.txt) and [dependency notices](licenses/godot-dependencies.txt). The lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).
+Online room setup uses [PeerJS](third_party/peerjs/) with [license notices](licenses/peerjs.txt). Room invites use a [vendored QR generator](third_party/qr/) under its [MIT license](licenses/qr-generator.txt). Made with [Godot Engine](https://godotengine.org/). See the [engine license](licenses/godot.txt) and [dependency notices](licenses/godot-dependencies.txt). The lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).

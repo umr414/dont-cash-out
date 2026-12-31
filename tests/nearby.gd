@@ -27,12 +27,19 @@ func wait_for(condition: Callable, why: String, seconds := 3.0) -> bool:
 
 
 func rules() -> void:
+	for attempt in 20:
+		var room := RoomCode.web_code()
+		check(RoomCode.is_browser_code(room) and not RoomCode.is_tab_code(room)
+				and RoomCode.address_for(room).is_empty(), "Unambiguous web room")
+		check(RoomCode.is_tab_code(RoomCode.web_code(true)), "Test tabs use their own format")
+	check(not RoomCode.is_browser_code("??A3245") and not RoomCode.is_browser_code("AAAAAAA1"), "Invalid web ID")
 	check(RoomCode.invitation_parts("ABC234") == {"code":"ABC234","nick":""}, "Scan must prompt for a name")
 	check(RoomCode.invitation_parts("ABC234.Mia%20J") == {"code":"ABC234","nick":"Mia J"}, "Browser hand-off preserves a typed name")
 	for ip in ["192.168.2.30","192.168.0.1","10.3.19.27","172.16.8.4","172.31.255.255","100.80.2.5","169.254.2.4"]:
 		for salt in [0, 243, 16383, 4294967295]:
 			var code := RoomCode.for_ip(ip, salt)
-			check(RoomCode.address_for(RoomCode.compact(RoomCode.printed(code).to_lower())) == ip, ip)
+			check(not code.contains(" ") and RoomCode.address_for(RoomCode.compact(code.to_lower())) == ip, ip)
+	check(RoomCode.compact(" abc 2-34 ") == "ABC234", "Accept a copied legacy code without displaying spaces")
 	for address in ["","::1","8.8.8.8","100.128.1.1","172.32.1.1","172.15.1.1","192.169.1.1"]:
 		check(RoomCode.for_ip(address, 8).is_empty(), "Refuse non-local address")
 	for code in ["0", "OI0-123", "1234", "192.168.0.1", "GOOGLE"]:
@@ -92,6 +99,7 @@ func rules() -> void:
 		hand.card.total = 3
 	check(test_rules.command(7,"bank"), "Bank over the goal")
 	check(test_rules.winner == 7 and test_rules.elapsed >= 1, "First to cross wins")
+	check(TableRules.dare_recipients(test_rules.rows,7) == PackedStringArray(["Mia"]), "Two seats, one dare recipient")
 	check(not test_rules.command(1, "bank"), "Late score must not change winner")
 	check(TableRules.valid_table(test_rules.snapshot(), 1), "A score above 500 is valid")
 	rescue_rules()
@@ -163,6 +171,7 @@ func rescue_rules() -> void:
 		check(not rule.command(n,"next") and not rule.command(n,"scratch"), "Out means out")
 		check(rule.finished == (n == 3), "Continue while two players remain")
 	check(rule.winner == 1, "Last survivor wins")
+	check(TableRules.dare_recipients(rule.rows,rule.winner) == PackedStringArray(["P2","P3"]), "Eliminated seats take the same dare")
 	check(TableRules.ranked(rule.rows)[-1].id == 2, "First elimination is last")
 	check(TableRules.place(TableRules.ranked(rule.rows),2) == 3, "Eliminated players cannot tie the survivor")
 	check(TableRules.valid_table(rule.snapshot(), 1), "Complete elimination packet")
@@ -239,6 +248,9 @@ func match_over_loopback() -> void:
 		check(s.mine().points == s.hand.points and s.mine().bucks == s.hand.bucks, "Host replay matched")
 		check(s.winner == player.id and TableRules.lookup(s.rows,player.id).bucks >= 500, "First over 500")
 		check(s.reveals.get(s.winner) == "Sing for Mia", "Winning reveal")
+		var recipients := TableRules.dare_recipients(s.rows,s.winner)
+		recipients.sort()
+		check(recipients == PackedStringArray(["Ace","Max","Sol"]), "Every nonwinner gets the dare")
 		check(s.reveals.get(1) == "Sing for Ace", "Losing reveal")
 	h.leave()
 	await wait_for(func(): return not player.link.is_processing(), "Guest releases socket after finish")

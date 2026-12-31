@@ -62,7 +62,7 @@ Both builds use the same beveled mesh, physical pose, orthographic camera and th
 
 The color halftone shader samples the finished page once. It separates each fill into cyan, magenta, yellow and black and varies dot area with ink coverage. The four square grids use 15°, 75°, 0° and 45°, following [Adobe’s screen angles](https://helpx.adobe.com/indesign/desktop/print/ink-and-color-management/specify-halftone-frequency-and-resolution.html) modulo 90°. They share an origin at the top left of the screen. This keeps the dots in place across art, buttons and dialogs while outlines wobble and the die rolls.
 
-The short edge fits 72 cells, with a four-pixel minimum period for small displays. Light paper gets a lighter impression and solid black stays solid. Disabling Color halftone bypasses the entire screen pass and restores the original flat colors. The ink shadows and side shading drawn into the original illustrations remain.
+The short edge fits 72 cells, with a four-pixel minimum period for small displays. Ivory and slate get separate impression strengths on the same grids. Slate holds a visible four-ink texture at 14% strength while black strokes stay solid. Disabling Color halftone bypasses the entire screen pass and restores the original flat colors. The ink shadows and side shading drawn into the original illustrations remain.
 
 ## Sound
 

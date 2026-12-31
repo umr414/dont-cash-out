@@ -27,16 +27,16 @@ func build() -> void:
 	else:
 		_tall_size = Vector2(324,363)
 		_wide_size = Vector2(478,310)
-		if party.web_available:
+		if not party.invite_url().is_empty():
 			_tall_size = Vector2(324,511)
 			_wide_size = Vector2(564,312)
 			_qr = TextureRect.new()
 			_qr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			_qr.texture = ImageTexture.create_from_image(InviteCode.render(RoomCode.web_url(party.address,party.code)))
+			_qr.texture = ImageTexture.create_from_image(InviteCode.render(party.invite_url()))
 			_qr.mouse_filter = MOUSE_FILTER_IGNORE
 			content.add_child(_qr)
 		_accept = make_button("GOT IT",Ink.YELLOW,20,back)
-		_stay = make_button("COPY CODE" if party.link.tabs or not party.web_available else "COPY LINK",Ink.BLUE,19,_copy)
+		_stay = make_button("COPY LINK" if _qr else "COPY CODE",Ink.BLUE,19,_copy)
 
 
 func _exit() -> void:
@@ -46,8 +46,8 @@ func _exit() -> void:
 
 func _copy() -> void:
 	var link := party.code
-	if party.web_available:
-		link = RoomCode.web_url(party.address,party.code)
+	if not party.invite_url().is_empty():
+		link = party.invite_url()
 	DisplayServer.clipboard_set(link)
 	_stay.label("COPIED","","",true)
 	cue.emit("stamp")
@@ -57,7 +57,7 @@ func arrange() -> void:
 	var x := (content.size.x - 280)*.5
 	var y := content.size.y-78
 	if _qr:
-		var extent := _qr.texture.get_size() * 5
+		var extent := _qr.texture.get_size() * floorf(200.0 / _qr.texture.get_width())
 		var center := Vector2(127,156) if wide else Vector2(162,220)
 		place(_qr,Rect2(center-extent*.5,extent))
 		if wide:
@@ -89,24 +89,33 @@ func _draw_page() -> void:
 	elif _qr:
 		var mid := 393.0 if wide else middle
 		var y := 27 if wide else 17
-		Ink.on_paper(content,Rect2(mid-137,y,274,27),"ROOM CODE",21)
+		Ink.on_paper(content,Rect2(mid-137,y,274,27),"WEB ROOM" if party.link.online else "ROOM CODE",21)
 		Raffle.ticket(content,Rect2(mid-135,y+31,270,58),Ink.BLUE,_frame)
-		Ink.words(content,Rect2(mid-113,y+31,226,58),RoomCode.printed(party.code),35)
+		Ink.words(content,Rect2(mid-113,y+31,226,58),party.code,35)
 		y = 127 if wide else 326
 		Ink.on_paper(content,Rect2(mid-141,y,282,26),"SCAN TO JOIN IN A BROWSER",20)
-		Ink.on_paper(content,Rect2(mid-141,y+28,282,21),"Use the same Wi-Fi or hotspot.",16,Ink.BODY)
-		Ink.on_paper(content,Rect2(mid-141,y+58,282,23),RoomCode.web_url(party.address,party.code),15,Ink.BOLD)
+		var note := "Use the same Wi-Fi or hotspot."
+		var address := party.invite_url()
+		if party.link.online:
+			note = "Or enter the code on another device."
+			address = "Internet needed to join."
+		Ink.on_paper(content,Rect2(mid-141,y+28,282,21),note,16,Ink.BODY)
+		Ink.on_paper(content,Rect2(mid-141,y+58,282,23),address,15,Ink.BOLD)
 	else:
 		var y := 15 if wide else 29
-		Ink.on_paper(content,Rect2(10,y,content.size.x-20,30),"ROOM CODE",24)
+		Ink.on_paper(content,Rect2(10,y,content.size.x-20,30),"THIS DEVICE ONLY" if party.link.tabs else "ROOM CODE",24)
 		Raffle.ticket(content,Rect2(middle-135,y+38,270,69),Ink.BLUE,_frame)
-		Ink.words(content,Rect2(middle-111,y+38,222,68),RoomCode.printed(party.code),39)
+		Ink.words(content,Rect2(middle-111,y+38,222,68),party.code,39)
 		var hint := "Join the same Wi-Fi or hotspot."
 		var bottom := "Open Multiplayer, then Join Table."
 		var tail := "Enter this code on your friend’s device."
-		if party.link.tabs:
-			hint = "Open this page in another tab."
-			bottom = "In the same browser, tap Join Table."
-			tail = "Use the app to host across devices."
+		if party.link.online:
+			hint = "You’re in a web room."
+			bottom = "The host can invite more players."
+			tail = "Stay in this tab during the game."
+		elif party.link.tabs:
+			hint = "Open a second tab on this device."
+			bottom = "Use the same browser and Join Table."
+			tail = "For two devices, open the web preview."
 		for i in 3:
 			Ink.on_paper(content,Rect2(middle-145,y+117+i*24,290,24),[hint,bottom,tail][i],16,Ink.BOLD if i==0 else Ink.BODY)

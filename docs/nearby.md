@@ -1,14 +1,16 @@
-# Nearby · preview 1
+# Nearby · preview 2
 
-**Race to the buck target before your friends do.** The winner reveals the dare for last place. Everyone can pass.
+**Race to the buck target before your friends do.** The winner sets a dare for every other player. Anyone can pass.
 
 ## Getting a table together
 
 | Where the host plays | How to join |
 | --- | --- |
 | Android preview | Connect to the same trusted Wi-Fi or phone hotspot. Host a table, then tap the code. Guests can scan the QR with their camera and open the link in a browser. Android guests can also type the code in the app. |
-| Browser test | Choose **Host in Tabs**. Open another tab at the same URL in the same browser profile on that device and choose **Join Table**. The five-character code only works in that browser context. |
+| Browser on a phone or computer | Open the [web preview](https://umr414.github.io/dont-cash-out/nearby/) on each device. Enter different names. Choose **Host Web Room** on one device. On each other device choose **Join Table**, enter the seven-character code and confirm. The host can also tap the code to share a link or QR. |
 | Godot on a computer | Run the Web export first to include the local guest page. Choose the network address that the guests can reach. |
+
+Use preview 2 on all devices. Room codes have no spaces. Browser rooms use seven characters and need internet access for setup. Entering a web code in the Android preview opens the browser for that game. Native Android rooms use six or eight characters. They work offline, including for browser guests who load the game directly from the host.
 
 A browser guest needs WebAssembly and WebGL 2. Keep the game in the foreground. On a phone, allow local network access if prompted. If a camera cannot read the code, type the displayed local URL including the part after `#`. A guest Wi-Fi network that isolates devices can prevent joining. Try a private hotspot instead.
 
@@ -21,8 +23,8 @@ The host picks a goal between 50 and 750 bucks in steps of 25, plus **Lives** an
 - Each point immediately pays two bucks. Points stay on the leaderboard as a lifetime total for this race. Once your last ticket resolves, the game buys one more for ten bucks if possible. Reaching the goal wins before this purchase.
 - If you cannot pay, a single rescue costs one of your three hearts. Losing the final heart puts you in spectator mode. With Lives disabled, each rescue supplies one free ticket and no one is eliminated.
 - Tap the arrows on the blue ticket to cycle through rivals. Its square die shows the latest throw, beside their total and target. The counters show bucks, points and tickets. Tap the center for the full standings and hearts.
-- The host confirms the first player at or above the goal, or the last player with hearts. Active seats rank by bucks. Ties share a place and a last-place tie shares the prompt. Eliminated players rank below them in reverse elimination order.
-- Read the standings and each losing dare, then reveal the winning one. Tap **OKAY.** to return to the title. The solo wallet is unchanged.
+- The host confirms the first player at or above the goal, or the last player with hearts. Active seats rank by bucks. Ties share a place. Eliminated players rank below the others in reverse elimination order.
+- Read the standings and each losing dare, then reveal the winning one. It applies to everyone except the winner, including eliminated players, regardless of rank or ties. Tap **OKAY.** to return to the title. The solo wallet is unchanged.
 
 ## Match length
 
@@ -37,15 +39,19 @@ These are simulated medians from `tests/pace.gd`, with 500 matches per setting. 
 
 ## Connection and privacy
 
-The Android host serves the bundled game during the lobby only. A guest downloads the same Web export over local HTTP on TCP 41481. The room then exchanges small JSON messages over a direct WebSocket on TCP 41480. Browser and app guests play at the same table. The browser test substitutes BroadcastChannel for the network connection. No matchmaking server, accounts, cloud saves or public directory are involved.
+**Android host.** The host serves a bundled copy of the game during the lobby only. A browser guest downloads it over local HTTP on TCP 41481. The app and browser exchange small JSON messages over a direct WebSocket on TCP 41480. This path uses no external service. Use trusted Wi-Fi or a hotspot. Local connections are unencrypted and the room code encodes a local address plus a random invitation value. Keep it private. Do not expose these ports to the public internet.
 
-Use a trusted network. The room code encodes a local address and random invitation value. It is not a password. The prototype uses unencrypted local connections. Keep the code private and do not expose these ports to the public internet. Remote matchmaking and reconnecting mid-race are outside this preview. If a player disconnects during the race, the table closes without a dare. Players can leave and rejoin an open lobby.
+**Web host.** Choosing an online room loads the bundled [PeerJS library](../third_party/peerjs/). [PeerJS Cloud](https://peerjs.com/server/cloud) introduces browsers using a temporary room ID. Google STUN helps them find reachable addresses. These services receive connection metadata. Peers may learn each other’s network addresses. Names, scores and postgame dares use direct WebRTC data channels. There is no TURN relay, account or public room list. The game closes its signaling connection when the race starts.
+
+If a web room won’t connect, check that both devices have the updated site, that the host is still in the lobby, and that both browsers support WebRTC. Some networks block direct connections. Try the same Wi-Fi or use the Android host and scan its local QR. If the page still offers only a tab test, open the published link in a fresh tab and reload.
+
+Keep the room code private. Players can leave and rejoin an open lobby. If a player disconnects during the race, the table closes without a dare. A completed match keeps its results.
 
 Until the winner is confirmed, each proposed dare stays in memory on its author's device. Ready sends only a vote and rule revision. Once the final score arrives, devices exchange the lines for the reveal sequence. A missing proposal has a fallback so it cannot stall the results. The game does not save the proposals to disk. A small English filter rejects some explicit and dangerous wording. Anyone may decline a dare regardless of what the filter accepts.
 
 ## Source map
 
-- `party/table_session.gd` coordinates a single table. `table_link.gd` switches between direct sockets and browser tabs. `guest_page.gd` serves only the specified compressed runtime files.
+- `party/table_session.gd` coordinates a single table. `table_link.gd` switches between local sockets, browser WebRTC and a same-browser diagnostic. `platform/web/rooms.js` manages the web connections. `guest_page.gd` serves only the specified compressed runtime files.
 - `party/table_rules.gd` checks actions, evaluates the standings and declares the winner. `match_hand.gd` reuses the solo ticket and payout logic. Only a command such as spin or land is submitted. The host reproduces the draw and publishes the result. This is a friends-only prototype with predictable shared seeds, unsuitable for wagers.
 - `ui/lobby.gd`, `match_options.gd` and `table_sheet.gd` handle names, rules and invitations. `score_ticket.gd` and `standings.gd` reuse the same counter reels. `results.gd` stages the reveal locally.
 - Build with `tools/web.ps1` before `tools/android.ps1`. `tools/bundle-web.ps1` makes the standalone upload ZIP. Only the APK includes the precompressed copy of the browser build.

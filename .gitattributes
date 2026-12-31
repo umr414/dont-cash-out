@@ -6,3 +6,4 @@
 *.wasm binary
 *.pck binary
 *.res binary
+third_party/peerjs/peerjs.min.js -text -diff

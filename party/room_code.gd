@@ -1,20 +1,16 @@
 class_name RoomCode
 extends RefCounted
-## A short, readable address for a trusted LAN. No discovery broadcast,
-## directory, account or DNS lookup. This is an invitation, not encryption.
+## Seven letters or digits identify a browser table. Six or eight encode a
+## private LAN address. Five is reserved for the local test harness.
 
 const DIGITS := "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 const PORT := 41480
 const PAGE_PORT := PORT + 1
+const WEB_GAME := "https://umr414.github.io/dont-cash-out/nearby/#"
 
 
 static func compact(value: String) -> String:
-	return value.strip_edges().to_upper().replace(" ", "").replace("-", "")
-
-
-static func printed(value: String) -> String:
-	var split := value.length() >> 1
-	return value.left(split) + " " + value.substr(split)
+	return value.strip_edges().to_upper().replace(" ", "").replace("-", "").replace("\t","").replace("\u00a0","")
 
 
 static func invitation_parts(invite: String) -> Dictionary:
@@ -30,12 +26,23 @@ static func _encode(value: int, length: int) -> String:
 	return result
 
 
-static func web_code() -> String:
-	return _encode(randi() & 0x1ffffff, 5)
+static func web_code(tabs := false) -> String:
+	var result := ""
+	for i in (5 if tabs else 7):
+		result += DIGITS[randi_range(0,DIGITS.length()-1)]
+	return result
+
+
+static func is_browser_code(code: String) -> bool:
+	return _valid_code(code,7)
 
 
 static func is_tab_code(code: String) -> bool:
-	if code.length() != 5:
+	return _valid_code(code,5)
+
+
+static func _valid_code(code: String, length: int) -> bool:
+	if code.length() != length:
 		return false
 	for letter in code:
 		if letter not in DIGITS:

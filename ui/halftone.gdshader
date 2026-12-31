@@ -45,6 +45,10 @@ void fragment() {
 	// and use a lighter impression on the ivory stock than on colored fills.
 	float stock = smoothstep(0.79, 0.865, low);
 	float strength = mix(mix(0.18, 0.34, chroma), 0.115, stock) * smoothstep(0.26, 0.77, light);
+	// Slate paper sits just above the black cutoff. Give it a readable
+	// impression on the same CMYK plates, tapering to zero on solid ink.
+	float dark_stock = smoothstep(0.035, 0.125, low) * (1.0 - smoothstep(0.30, 0.60, light));
+	strength = max(strength, 0.14 * dark_stock);
 	vec3 color = base + strength * (overprint(dots) - overprint(tints));
 	COLOR = vec4(clamp(color, 0.0, 1.0), 1.0);
 }

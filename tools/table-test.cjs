@@ -5,7 +5,8 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs/promises')
 
-const base = process.argv[2] || 'http://127.0.0.1:8759/'
+const base = new URL(process.argv[2] || 'http://127.0.0.1:8759/')
+base.searchParams.set('tabs','1')
 const proof = path.join(__dirname,'..','builds','review-nearby')
 const key = 'dont-cash-out.preview.wallet.v1'
 const errors = []
@@ -28,7 +29,7 @@ const open = async ctx => {
   p.on('console',m=>{
     if (/SCRIPT ERROR|ERROR:|SHADER ERROR/.test(m.text())) errors.push(m.text())
   })
-  await p.goto(base,{waitUntil:'domcontentloaded',timeout:100000})
+  await p.goto(base.href,{waitUntil:'domcontentloaded',timeout:100000})
   await p.locator('#load').waitFor({state:'hidden',timeout:90000})
   await wait(p,720)
   return p
