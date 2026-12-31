@@ -71,7 +71,7 @@ The audio check sampled the active Web Audio output across both overlays, a loop
 
 ### Browser
 
-Chromium completed the playthrough on both the local HTTP export and GitHub Pages. All 16 public files matched the export byte for byte. The print test checked dot positions across different pages and interface scales. Disabling Color halftone restored flat paper and persisted after a reload.
+Chromium completed the playthrough on both the local HTTP export and GitHub Pages. All 16 public files matched the export byte for byte. The standalone HTML file also passed the offline checks for practice, input, recovery of an interrupted roll, layout and settings. The print test checked dot positions across different pages and interface scales. Disabling Color halftone restored flat paper and persisted after a reload.
 
 ### Android package
 
@@ -85,4 +85,8 @@ On an Android 7.0 emulator the original transparent 3D render target lost the di
 
 At 360 × 720, practice showed 5 followed by 3 and a payout of 16. Closing practice left all three tickets. A standard Android Back press closed Settings and returned to the title. Disabling line wobble and four-color printing left the physical roll active. The running total stayed at zero throughout a held throw and increased once on release.
 
-A cold launch restored the active target of 15, score of 2 and display preferences. Cashing out left two tickets. The shop converted the two points to four bucks. Inventory recorded one real ticket, one cash-out and no practice results. These checks used a software emulator. Testing touch feel, speaker playback and frame rate requires a physical phone.
+A cold launch restored the active target of 15, score of 2 and display preferences. Cashing out left two tickets. The shop converted the two points to four bucks. Inventory recorded one real ticket, one cash-out and no practice results.
+
+On Android 11 at 480 × 960, the same signed APK opened How to Play, accepted a scratch and spun the die while Roll was held. The total stayed at zero until release. The top face and total both showed 5. Cashing out kept 5 demo points and left the three real tickets intact.
+
+The APK downloaded from the public release matched the tested file byte for byte and passed signature and alignment checks again. Both Android tests used x86-64 software emulators. Frame rate, touch feel, ARM execution and speaker playback remain unverified on a physical phone.
