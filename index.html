@@ -13,6 +13,7 @@
     #insets { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
     #load { position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; gap: 26px; background: #fef6dd; color: black; font: 700 16px/1.3 sans-serif; text-align: center; transition: opacity 240ms cubic-bezier(.65,0,.35,1) }
     #load img { width: min(60vw, 32vh, 260px); height: auto }
+    #paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: overlay }
     #bar { width: min(58vw, 30vh, 240px); height: 17px; border: 3px solid black; box-shadow: 3px 3px black; background: #fef6dd }
     #fill { height: 100%; background: #edd600; transform: scaleX(0); transform-origin: left; transition: transform 240ms cubic-bezier(.33,1,.68,1) }
     #notice { width: min(76vw, 340px) }
@@ -32,6 +33,26 @@
     <div id="notice" hidden></div>
     <button id="retry" hidden onclick="location.reload()">Try again</button>
     <noscript>This game needs JavaScript to play.</noscript>
+    <svg id="paper" aria-hidden="true" preserveAspectRatio="none">
+      <defs>
+        <pattern id="yellow" width="1" height="1" patternUnits="userSpaceOnUse">
+          <circle cx=".5" cy=".5" r=".20" fill="#ffe029" opacity=".81"/>
+        </pattern>
+        <pattern id="magenta" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(75) translate(.5 .5)">
+          <circle cx=".5" cy=".5" r=".19" fill="#ffcfe6" opacity=".90"/>
+        </pattern>
+        <pattern id="cyan" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+          <circle cx=".5" cy=".5" r=".135" fill="#0787a6" opacity=".82"/>
+        </pattern>
+        <pattern id="black" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <circle cx=".5" cy=".5" r=".13" fill="#262335" opacity=".57"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#yellow)"/>
+      <rect width="100%" height="100%" fill="url(#magenta)"/>
+      <rect width="100%" height="100%" fill="url(#cyan)"/>
+      <rect width="100%" height="100%" fill="url(#black)"/>
+    </svg>
   </div>
   <script>
     const saveKey = 'dont-cash-out.wallet.v1'
@@ -57,12 +78,48 @@
         parseFloat(s['padding'+side])/(i%2 ? innerWidth : innerHeight)).join(',')
     }
     const el = id => document.getElementById(id)
+    // Match the game's plate angles and pitch while the renderer starts.
+    function fitPaper() {
+      const pitch = Math.max(4 / devicePixelRatio, Math.min(innerWidth, innerHeight) / 72)
+      el('paper').setAttribute('viewBox', '0 0 ' + innerWidth / pitch + ' ' + innerHeight / pitch)
+    }
+    try {
+      const prefs = JSON.parse(cashStorage.read(false) || cashStorage.read(true) || '{}')
+      if (prefs.halftone === false) el('paper').style.display = 'none'
+    } catch {}
+    fitPaper()
+    window.addEventListener('resize', fitPaper)
     function problem(reason) {
       el('bar').hidden = true
       el('notice').textContent = reason
       el('notice').hidden = el('retry').hidden = false
     }
     window.cashReady = () => {
+      window.removeEventListener('resize', fitPaper)
+      // Windows WebKit can drop the composited GL layer on a backing-store
+      // resize even though the live framebuffer still renders correctly.
+      if (navigator.vendor === 'Apple Computer, Inc.' && navigator.platform.startsWith('Win')) {
+        const source = el('canvas')
+        const initial = [source.width, source.height]
+        new MutationObserver((_, observer) => {
+          if (source.width === initial[0] && source.height === initial[1]) return
+          observer.disconnect()
+          const view = document.createElement('canvas')
+          const paint = view.getContext('2d', {alpha: false})
+          if (!paint) return
+          view.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
+          view.setAttribute('aria-hidden', 'true')
+          source.after(view)
+          function present() {
+            requestAnimationFrame(present)
+            if (!source.width || !source.height || document.hidden) return
+            if (view.width !== source.width) view.width = source.width
+            if (view.height !== source.height) view.height = source.height
+            paint.drawImage(source, 0, 0)
+          }
+          requestAnimationFrame(present)
+        }).observe(source, {attributes: true, attributeFilter: ['width', 'height']})
+      }
       el('load').style.opacity = 0
       el('load').style.pointerEvents = 'none'
       window.setTimeout(() => { el('load').hidden = true }, 280)
@@ -70,7 +127,7 @@
   </script>
   <script src="index.js" onerror="problem('The game could not load. Check your connection and try again.')"></script>
   <script>
-    const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2787704,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}
+    const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3535852,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}
     if (typeof Engine !== 'undefined') {
       const missing = Engine.getMissingFeatures({threads: false})
       if (missing.length) {
