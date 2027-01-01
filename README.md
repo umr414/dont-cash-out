@@ -1,6 +1,6 @@
-# Don't Cash Out! 1.2
+# Don't Cash Out! 1.1
 
-[Play in your browser](https://umr414.github.io/dont-cash-out/) · [Download for Android](https://github.com/umr414/dont-cash-out/releases/download/v1.2/DontCashOut.apk) · [itch.io](https://justspector414.itch.io/dont-cash-out) · [Release notes](https://github.com/umr414/dont-cash-out/releases/tag/v1.2)
+[Play in your browser](https://umr414.github.io/dont-cash-out/) · [Download for Android](https://github.com/umr414/dont-cash-out/releases/download/v1.1/DontCashOut.apk) · [itch.io](https://justspector414.itch.io/dont-cash-out) · [Release notes](https://github.com/umr414/dont-cash-out/releases/tag/v1.1)
 
 Roll toward the number on your ticket, bank a safe payout or hit the target exactly for double. In Nearby, race up to three friends for bucks. The winner sets a dare for everyone else, including anyone who ran out of hearts. Anyone can pass.
 
@@ -11,7 +11,7 @@ Roll toward the number on your ticket, bank a safe payout or hit the target exac
   <img src="docs/nearby-winner.png" alt="Winner's spotlight" width="24%">
 </p>
 
-**Updating from 1.0?** Install 1.2 over the original Android app to keep your solo progress. The experimental Cash Out Nearby app keeps its own save. In the same browser and on the same site, 1.2 keeps your original wallet or picks up the preview wallet if there’s no original save.
+**Updating on Android?** Install 1.1 over the existing Don't Cash Out! app to keep your solo progress. The experimental Cash Out Nearby app keeps its own save. In the same browser and on the same site, 1.1 keeps your original wallet or picks up the preview wallet if there’s no original save.
 
 ## Play together
 

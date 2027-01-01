@@ -1,4 +1,4 @@
-# Test plan for 1.2
+# Test plan for 1.1
 
 Check both local and hosted versions. Use disposable browser profiles and test devices for upgrade checks. Historical results at the end apply only to the earlier builds.
 
@@ -6,7 +6,7 @@ Check both local and hosted versions. Use disposable browser profiles and test d
 
 | Check | Expected |
 | --- | --- |
-| Update Android from 1.0 | Start a run, install 1.2 over 1.0 and resume. Confirm the same package, wallet and active target. Cash Out Nearby must remain separate. |
+| Update Android | Start a run on 1.0 or build 6. Install 1.1 (build 7) in place. Confirm the same package, wallet, settings and active target. Cash Out Nearby must remain separate. |
 | Browser upgrade | Check a 1.0 save, a preview save, both and a stable backup. The stable wallet takes priority. Next saves must use the stable key and leave preview data intact. |
 | Web room | Open two independent browsers. Host on one, then use Join Table on the other. Try both the seven-character code and the invite link. Lowercase letters normalize and spaces disappear. Close the setup connection at the deal and verify a live roll. |
 | Mobile WebGL | On an Android browser with a small fragment uniform limit, open the web export and then the Android host’s QR page. Check the console for shader link errors and verify the yellow die, pips and outline after the first practice roll. Both exports must use the small light and decal budgets. |
