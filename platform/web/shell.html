@@ -96,12 +96,22 @@
     } catch {}
     fitPaper()
     window.addEventListener('resize', fitPaper)
+    // A broken WASM stream can reject after fetch has resolved. Godot then
+    // leaves startGame pending, so its catch alone cannot offer a retry.
+    function streamFailed({reason}) {
+      if (reason && (reason.name === 'NetworkError' ||
+          (reason.name === 'TypeError' && /network|fetch|load failed/i.test(reason.message)))) {
+        problem('Download interrupted. Check your connection and try again.')
+      }
+    }
     function problem(reason) {
+      window.removeEventListener('unhandledrejection', streamFailed)
       el('bar').hidden = true
       el('notice').textContent = reason
       el('notice').hidden = el('retry').hidden = false
     }
     window.cashReady = () => {
+      window.removeEventListener('unhandledrejection', streamFailed)
       window.removeEventListener('resize', fitPaper)
       // Windows WebKit can drop the composited GL layer on a backing-store
       // resize even though the live framebuffer still renders correctly.
@@ -153,6 +163,7 @@
           })
         }
         const game = new Engine(config)
+        window.addEventListener('unhandledrejection', streamFailed)
         game.startGame({
           onProgress(done, total) {
             const fraction = total ? Math.min(1, done / total) : 0.03
