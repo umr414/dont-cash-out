@@ -86,24 +86,36 @@ async function touchRub(){
   return first
 }
 
+// Check the exported pixels too. Layout tests cannot tell if the arrow ends up
+// behind a panel, is painted in the wrong color, or vanishes during a fade.
+function caption(frame,boxX,boxY,tailX,tailY,headX,headY) {
+  assert(frame.count(boxX-75,boxY-24,150,48,'yellow')>2600,'Missing yellow narrator box')
+  for(const [x,y] of [[tailX,tailY],[headX,headY]]) {
+    assert(frame.count(x-8,y-7,16,14,'red')>125,'Missing or thin arrow near '+x+', '+y)
+  }
+}
+
 async function firstRun(){
   await open()
   const intro=await picture('auto-guide')
+  caption(intro,214,246,80,246,75,476)
   assert(intro.count(40,330,280,230,'yellow')>9000,'Fresh save did not start the practice ticket')
   await tap(183,440,1700)
-  await picture('practice-roll')
+  caption(await picture('practice-roll'),240,629,132,617,98,673)
   await tap(102,735,1500)
-  await picture('practice-choice')
+  caption(await picture('practice-choice'),120,629,230,617,262,673)
   await tap(102,735,1750)
   const example=await picture('practice-exact')
+  caption(example,180,599,123,646,180,674)
   assert(example.count(40,360,280,165,'yellow')>5500,'No sample exact hit')
   await tap(183,735,800)
-  await picture('practice-trade')
+  caption(await picture('practice-trade'),180,414,246,368,180,333)
   await tap(180,295,760)
   const funded=await picture('practice-buy')
+  caption(funded,240,569,132,556,98,612)
   assert(funded.count(28,630,132,50,'yellow')>1600,'Practice trade did not unlock a purchase')
   await tap(97,655,750)
-  await picture('practice-done')
+  caption(await picture('practice-done'),180,626,123,673,180,700)
   await tap(181,735,780)
   const freshStart=await save()
   assert.deepEqual([freshStart.tickets,freshStart.points,freshStart.perfects,freshStart.seen_help],[3,0,0,true])

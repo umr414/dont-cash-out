@@ -83,14 +83,18 @@ func layout() -> void:
 	if grid.wide:
 		var lane := grid.lane()
 		var center := lane.get_center().y
-		var offset := -26*u if guided else 0.0
-		balances = center - 102*u + offset
-		rate = center - 5*u + offset
-		trade = center + 36*u + offset
+		balances = center - 102*u
+		rate = center - 5*u
+		trade = center + 36*u
+		if guided:
+			# Reserve room below the exchange for the upward-pointing caption.
+			balances = center - 155*u
+			rate = balances + 84*u
+			trade = rate + 35*u
 		var content_height := minf(lane.size.y, 376)
 		paint = center - content_height / 2
 		buy = center + content_height / 2 - 152*u
-	place(wallet, Rect2(x, balances, w, 86*u))
+	place(wallet, Rect2(x, balances, w, (78 if guided and grid.wide else 86)*u))
 	_exchange = Rect2(x, rate, w, 31*u)
 	place(buttons.Trade, Rect2(x, trade, w, 64*u))
 	_price = Rect2(right, buy - 42*u, w, 30*u)
@@ -238,19 +242,25 @@ func _draw() -> void:
 		Ink.words(self, _price, _feedback, 20, Ink.DISPLAY, ink)
 
 func _draw_practice_art() -> void:
+	var area := practice_art_rect()
+	if area.has_area():
+		Ink.cel(self, STACK, area, frame)
+
+
+func practice_art_rect() -> Rect2:
 	var top := _drawing.position.y
 	var bottom := buttons.One.position.y
 	if ledger.tickets:
-		bottom = buttons.Play.position.y - 157
+		bottom = buttons.Play.position.y - 129 * grid.compact
 	elif grid.wide:
 		if not ledger.points:
-			return
+			return Rect2()
 	elif ledger.points:
-		top += 84 * grid.compact
+		top += 126 * grid.compact
 	else:
-		bottom -= 90 * grid.compact
+		bottom -= 94 * grid.compact
 	if bottom - top < 59:
-		return
+		return Rect2()
 	var box := Rect2(_drawing.position.x,top,_drawing.size.x,bottom-top).grow(-7)
 	var cell := STACK.get_size() / Vector2(3,1)
-	Ink.cel(self, STACK, GameLayout.contain(box, cell.x/cell.y), frame)
+	return GameLayout.contain(box, cell.x/cell.y)

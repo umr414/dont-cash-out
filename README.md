@@ -7,7 +7,7 @@ Roll toward the number on your ticket, bank a safe payout or hit the target exac
 <p>
   <img src="docs/nearby-home.png" alt="Preview title screen" width="24%">
   <img src="docs/nearby-lobby.png" alt="Set the stakes in the lobby" width="24%">
-  <img src="docs/nearby-play.png" alt="Watch a rival's score on the blue ticket" width="24%">
+  <img src="docs/nearby-play.png" alt="The storefront beside Back opens the shop during a match" width="24%">
   <img src="docs/nearby-winner.png" alt="Winner's spotlight" width="24%">
 </p>
 
@@ -27,7 +27,7 @@ Web rooms use [PeerJS Cloud](https://peerjs.com/server/cloud) and Google STUN fo
 
 ## Play solo
 
-A fresh save starts with a free practice round. Follow the red arrows to scratch, roll, cash out, trade your points and buy another ticket. Take 5 points or risk another roll for an exact hit. Tap **Skip** at any time. Use **? → Try It** to replay the lesson, even during a run. Your tickets, wallet, active card and records are safe.
+A fresh save starts with a free practice round. Follow the arrows from the yellow captions to the silver patch and each button. Take 5 points or roll again for an exact hit, then trade your points and buy another ticket. Tap **Skip** to leave early. Use **? → Try It** to replay the lesson, even during a run. Practice leaves your tickets, wallet, active card and records untouched.
 
 1. Scratch or tap the foil to reveal a number from 4 through 25. Your first touch spends one ticket and locks that target.
 2. Tap **Roll**. Hold or tap again while the die spins to keep it moving. Once the top face starts to settle, that throw is locked. It adds one number to your total.

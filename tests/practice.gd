@@ -7,7 +7,8 @@ const Lesson := preload("res://ui/practice.gd")
 const SIZES := [Vector2(320,568),Vector2(360,800), Vector2(390,844), Vector2(630,646),
 		Vector2(900,900), Vector2(800,360), Vector2(915,412), Vector2(1920,1080),
 		Vector2(412,915),Vector2(810,1080),Vector2(1050,730),Vector2(280,884),
-		Vector2(1440,2960),Vector2(1024,768),Vector2(3440,1440),Vector2(393,852)]
+		Vector2(1440,2960),Vector2(1024,768),Vector2(3440,1440),Vector2(393,852),
+		Vector2(320,320),Vector2(319,320),Vector2(280,640),Vector2(320,240)]
 var checks := 0
 var errors := 0
 
@@ -29,6 +30,78 @@ func frames(n: int) -> void:
 		await process_frame
 
 
+func bounds_in_lesson(lesson: Lesson, item: Control, area: Rect2) -> Rect2:
+	return (lesson.get_global_transform().affine_inverse() * item.get_global_transform()) * area
+
+
+func inspect_cue(lesson: Lesson, step: Lesson.Step, label: String) -> void:
+	var page := lesson._page
+	var box := lesson._copy
+	var shadow := box.expand(box.end + Vector2(4,5)*page.grid.compact)
+	var board := Rect2(Vector2.ONE*9, lesson.size - Vector2.ONE*18)
+	var arrow := lesson._arrow
+	var tail := arrow.spine[0]
+	var tip := arrow.head[0]
+	var room := Rect2(tail, Vector2.ZERO)
+	for p in arrow.spine:
+		room = room.expand(p)
+	var ink := room.grow(10.3 * page.grid.compact)
+	for p in arrow.head:
+		ink = ink.merge(Rect2(p,Vector2.ZERO).grow(6 * page.grid.compact))
+
+	check(board.encloses(shadow) and board.encloses(ink), "Clipped caption or arrow " + label)
+	check(box.grow(.1).has_point(tail) and not box.grow(-.1).has_point(tail),
+			"Arrow must start on the edge of the caption " + label)
+	check(not box.has_point(tip), "Arrow ends in its own text " + label)
+	check(lesson._tips.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Blocked input " + label)
+	check(lesson.size == page.size, "Lesson failed to reflow " + label)
+	if lesson._skip.visible:
+		check(not shadow.intersects(lesson._skip.get_rect()), "Caption on Skip " + label)
+		check(not ink.intersects(lesson._skip.get_rect()), "Arrow on Skip " + label)
+
+	# Get the actual tap area through the live scene tree. This intentionally
+	# does not use the caption layout's row or the arrow's stored destination.
+	var target: Rect2
+	var button: Press
+	if step == Lesson.Step.SCRATCH:
+		target = bounds_in_lesson(lesson, page.patch, ScratchPad.ZONE)
+		check(not shadow.intersects(page.print_layer.ticket_rect), "Caption on ticket " + label)
+		check(absf(tip.y - target.get_center().y) < .2, "Missed foil centerline " + label)
+	else:
+		var key: String = ["", "Roll", "Bank", "Next", "Trade", "One", "Play"][step]
+		button = page.buttons[key]
+		check(button.visible and not button.disabled, "Target disabled or hidden " + label)
+		target = bounds_in_lesson(lesson, button, Rect2(Vector2.ZERO,button.size))
+		check(absf(tip.x - target.get_center().x) < .2, "Missed button centerline " + label)
+		check(not target.grow(-8).has_point(tip), "Tip aimed through the label " + label)
+	check(target.has_point(tip), "Arrow missed target " + label + str(tip) + str(target))
+	var heading := (tip - arrow.head[2]).normalized()
+	var tangent := (arrow.spine[-1] - arrow.spine[-2]).normalized()
+	check(heading.dot((target.get_center() - tip).normalized()) > .999,
+			"Arrow faces away from the target " + label)
+	check(heading.dot(tangent) > .95, "Arrowhead does not follow shaft " + label)
+	check(Geometry2D.is_point_in_polygon(arrow.spine[-1],arrow.head),
+			"Arrowhead detached from shaft " + label)
+
+	var avoid: Array[Rect2] = []
+	if step in [Lesson.Step.ROLL,Lesson.Step.CHOOSE,Lesson.Step.SHOP]:
+		avoid.assign([page.print_layer.tray_rect, page.print_layer.score_rect, page.print_layer.target_rect])
+	elif step >= Lesson.Step.TRADE:
+		avoid.assign([page.wallet.get_rect(),page._exchange,page.practice_art_rect()])
+	for bounds in avoid:
+		if bounds.has_area():
+			check(not shadow.intersects(bounds), "Caption covers artwork " + label)
+			check(not ink.intersects(bounds), "Arrow covers artwork " + label)
+	for b: Press in page.buttons.values():
+		if b.visible:
+			var rect := bounds_in_lesson(lesson, b, Rect2(Vector2.ZERO,b.size))
+			check(not shadow.intersects(rect), "Caption on %s, " % b.name + label)
+			if b != button:
+				check(not ink.intersects(rect), "Arrow on %s, " % b.name + label)
+		if b.plain:
+			check(not b.visible, "Hiding regular navigation " + label)
+
+
 func sizes(guide: Guide, step: Lesson.Step) -> void:
 	var lesson := guide._lesson
 	check(lesson._step == step, "Expected step %d, got %d" % [step,lesson._step])
@@ -36,22 +109,8 @@ func sizes(guide: Guide, step: Lesson.Step) -> void:
 		guide.ledger.gui_size = zoom
 		for bounds: Vector2 in SIZES:
 			guide.fit(Rect2(Vector2.ZERO,bounds))
-			var copy := lesson._copy
-			var board := Rect2(Vector2.ZERO,lesson.size)
-			var tip := lesson._arrow._tip
 			var label := "%s at %d%%, stage %d" % [bounds,zoom,step]
-			check(board.encloses(copy), "Text clipped " + label)
-			check(board.has_point(tip), "Arrow off screen " + label)
-			var ink := lesson._arrow.sweep()
-			check(board.encloses(ink), "Moving arrow clips at edge " + label + str(ink))
-			check(not copy.intersects(ink), "Moving arrow on message " + label + str(ink) + str(copy))
-			check(lesson._page.size == lesson.size, "Lesson failed to reflow " + label)
-			for b: Press in lesson._page.buttons.values():
-				if b.visible:
-					check(not copy.intersects(b.get_rect()), "Text under %s, " % b.name + label)
-					check(not ink.intersects(b.get_rect().grow(-1)), "Arrow on %s, " % b.name + label)
-				if b.plain:
-					check(not b.visible, "Hiding regular navigation " + label)
+			inspect_cue(lesson, step, label)
 			check(lesson._step == step, "Resizing replayed an action " + label)
 	guide.ledger.gui_size = 100
 	guide.fit(Rect2(0,0,360,800))
@@ -86,6 +145,10 @@ func path(exact: bool) -> void:
 	play.patch._finish()
 	await frames(108)
 	sizes(guide,Lesson.Step.ROLL)
+	var still := lesson._arrow.spine.duplicate()
+	var head := lesson._arrow.head.duplicate()
+	await frames(47)
+	check(lesson._arrow.spine == still and lesson._arrow.head == head, "Guide must stay still between taps")
 	play.buttons.Roll.button_down.emit()
 	play.buttons.Roll.button_up.emit()
 	await frames(155)
@@ -100,7 +163,11 @@ func path(exact: bool) -> void:
 	sizes(guide,Lesson.Step.SHOP)
 	var pay := 16 if exact else 5
 	check(play.ledger.points == pay and play.ledger.bucks == 0, "Prize stays in points")
+	var payout := lesson._title
 	play.buttons.Next.pressed.emit()
+	guide.fit(Rect2(0,0,808,360))
+	check(lesson._title == payout, "Payout changed mid-fade")
+	guide.fit(Rect2(0,0,360,800))
 	await frames(45)
 	sizes(guide,Lesson.Step.TRADE)
 	var shop := lesson._page

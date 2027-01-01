@@ -8,19 +8,24 @@ signal cue(key: String)
 const Play := preload("res://ui/play.gd")
 const Shop := preload("res://ui/shop.gd")
 const Arrow := preload("res://ui/lesson_arrow.gd")
+const HEADLINE := preload("res://art/fonts/Barlow-BlackItalic.ttf")
+const LETTERING := preload("res://art/fonts/Barlow-BoldItalic.ttf")
 enum Step { SCRATCH, ROLL, CHOOSE, SHOP, TRADE, BUY, DONE }
 
 class Sample extends Ledger:
+	const TARGET := 8
+	const FIRST := 5
+
 	func scratch() -> bool:
 		if not super.scratch():
 			return false
-		card.target = 8
+		card.target = TARGET
 		return true
 
 	func roll() -> int:
 		if not playing():
 			return 0
-		card._apply(5 if card.rolls == 0 else 3)
+		card._apply(FIRST if card.rolls == 0 else TARGET - FIRST)
 		_commit_play()
 		return card.last
 
@@ -37,6 +42,7 @@ var _hidden := false
 var _fading: Tween
 var _title := ""
 var _line := ""
+var _extra := ""
 var _copy: Rect2
 
 
@@ -45,8 +51,6 @@ func _ready() -> void:
 	_sample.tickets = 1
 	_sample.motion = preferences.motion
 	_sample.wobble = preferences.wobble
-	_arrow.motion = preferences.motion
-	_arrow.wobble = preferences.ink_moves()
 	_skip.label("SKIP")
 	_skip.paint = Ink.PAPER
 	_skip.point_size = 18
@@ -55,7 +59,6 @@ func _ready() -> void:
 	_tips.mouse_filter = MOUSE_FILTER_IGNORE
 	_tips.draw.connect(_draw_tips)
 	add_child(_tips)
-	_tips.add_child(_arrow)
 	resized.connect(_layout)
 	_open(Play.new())
 
@@ -142,13 +145,14 @@ func _layout() -> void:
 	_skip.position = Vector2(g.right+g.width-81, y-23)
 	_skip.size = Vector2(81,47)
 	_skip.visible = _step != Step.DONE
+	_extra = ""
 	if _step == Step.SCRATCH:
 		_scratch(g)
 	elif _page is Play:
 		_throw(g)
 	else:
 		_shop(g)
-	_tips.accessibility_name = _title + ". " + _line
+	_tips.accessibility_name = (_title + ". " + _line + " " + _extra).strip_edges()
 	queue_redraw()
 	_tips.queue_redraw()
 
@@ -168,76 +172,89 @@ func _draw() -> void:
 
 func _scratch(g: GameLayout) -> void:
 	var patch: ScratchPad = _page.patch
-	var foil := Rect2(patch.position + ScratchPad.ZONE.position * patch.scale,
-			ScratchPad.ZONE.size * patch.scale)
-	_title = "FIND YOUR TARGET"
+	if not patch:
+		return
+	var foil := patch.get_transform() * ScratchPad.ZONE
+	_title = "SCRATCH TO START"
 	_line = "Tap or rub the silver patch."
+	_extra = "It hides a target from 4 to 25."
+	var u := g.compact
+	var width := minf(278, g.width - (22 if g.wide else 68)*u)
+	var height := 93*u
 	if g.wide:
-		_copy = Rect2(g.right, g.lane().get_center().y - 82, g.width, 68)
-		var tip := Vector2(foil.end.x-9,foil.get_center().y+3)
-		_arrow.point(tip,minf(1.15,(g.right-tip.x-10)/77),false,PI*.5)
+		_copy = Rect2(g.second_center() - width/2, foil.get_center().y - 94*u, width, height)
 	else:
-		var top := (g.top + foil.position.y - 135) * .5
-		_copy = Rect2(g.left,top,g.width,66)
-		var offset := minf(15, .07*foil.size.x)
-		_arrow.point(foil.position+Vector2(offset,23),minf(1.07,patch.scale.x),true,.39)
+		var top: float = _page.print_layer.ticket_rect.position.y
+		var gap := 61*u + minf(18, g.extra * .06)
+		_copy = Rect2(g.left + g.width - width, top - gap - height, width, height)
+	_arrow.scratch(_copy, foil, g.wide, u)
 
 
 func _throw(g: GameLayout) -> void:
-	var controls: Rect2 = _page.print_layer.actions
-	_prompt(controls,_step == Step.CHOOSE,false,g.compact)
 	match _step:
 		Step.ROLL:
-			_title = "ROLL TOWARD 8"
-			_line = "Go over and you get zero."
+			_title = "ROLL TOWARD %d" % Sample.TARGET
+			_line = "Go over and score zero."
+			_pair(_page.buttons.Roll, false, g)
 		Step.CHOOSE:
-			_title = "CASH OUT FOR 5"
-			_line = "Or roll a 3 for double (16)."
+			_title = "CASH OUT FOR %d" % Sample.FIRST
+			_line = "Or roll a %d for double." % (Sample.TARGET - Sample.FIRST)
+			_pair(_page.buttons.Bank, true, g)
 		Step.SHOP:
 			_title = "+%d POINTS" % _sample.points
+			# The card is already gone if the phone rotates during the shop fade.
+			if _sample.perfects:
+				_title = "%d × 2 = %d POINTS" % [Sample.TARGET, _sample.points]
 			_line = "Trade them for bucks."
-
-
-func _prompt(rect: Rect2, right: bool, below: bool, u: float) -> void:
-	# Size the entire curl to its gutter, including its moving tip.
-	var space := minf(rect.size.x*.31,92)
-	var origin := rect.position.x
-	_copy = Rect2(origin if right else origin+space,rect.end.y+9*u if below else rect.position.y-87*u,
-			rect.size.x-space,78*u)
-	var x := rect.end.x-space*.27 if right else origin+space*.27
-	var y := rect.end.y+8*u if below else rect.position.y-8*u
-	var scale_factor := minf(.94*u,(space*.73-5)/71)
-	_arrow.point(Vector2(x,y),scale_factor,right != below,PI if below else 0.0)
+			_full(_page.buttons.Next, false, g)
 
 
 func _shop(g: GameLayout) -> void:
-	var trade := _page.buttons.Trade.get_rect()
-	var buy := _page.buttons.One.get_rect()
-	var done := _page.buttons.Play.get_rect()
 	match _step:
 		Step.TRADE:
 			_title = "TRADE YOUR POINTS"
-			_line = "Bucks buy your next ticket."
-			_prompt(trade,true,true,g.compact)
+			_line = "Get %d bucks to buy tickets." % (_sample.points * Ledger.RATE)
+			_full(_page.buttons.Trade, true, g)
 		Step.BUY:
 			_title = "BUY A TICKET"
-			_line = "Each one costs 10 bucks."
-			_prompt(Rect2(buy.position,Vector2(g.width,buy.size.y)),false,false,g.compact)
+			_line = "Each costs %d bucks." % Ledger.PRICE
+			_pair(_page.buttons.One, false, g)
 		Step.DONE:
 			_title = "READY TO PLAY"
-			_line = "Aim for 1,000 bucks."
-			_copy = Rect2(g.right,done.position.y-153,g.width,66)
-			_arrow.point(Vector2(done.get_center().x-17,done.position.y-8),g.compact)
+			_line = "Aim for %s bucks." % Ink.number(Ledger.MILESTONE)
+			_full(_page.buttons.Play, false, g)
+
+
+func _pair(button: Press, right: bool, g: GameLayout) -> void:
+	var target := button.get_rect()
+	var u := g.compact
+	var width := minf(231, g.width * .618)
+	var x := target.end.x - g.width if right else target.position.x + g.width - width
+	_copy = Rect2(x, target.position.y - 89*u, width, 69*u)
+	_arrow.hook(_copy, target, right, u)
+
+
+func _full(button: Press, below: bool, g: GameLayout) -> void:
+	var target := button.get_rect()
+	var u := g.compact
+	var width := minf(258, target.size.x - 25*u)
+	var y := target.end.y + 50*u if below else target.position.y - 119*u
+	_copy = Rect2(target.get_center().x - width/2, y, width, 69*u)
+	_arrow.sweep(_copy, target, below, u)
 
 
 func _draw_tips() -> void:
-	var mid := _copy.get_center().y
-	var line := Rect2(_copy.position.x,mid-29,_copy.size.x,30)
-	Ink.on_paper(_tips,line,_title,23)
-	line.position.y += 29
-	Ink.on_paper(_tips,line,_line,17,Ink.BODY)
-	var g := _page.grid
-	if _step == Step.SCRATCH:
-		var y := g.lane().get_center().y + 10 if g.wide else g.foot(116)
-		Ink.on_paper(_tips,Rect2(g.right,y,g.width,28),"Each ticket hides a number from 4 to 25.",16,Ink.BOLD)
-		Ink.on_paper(_tips,Rect2(g.right,y+28,g.width,24),"This one is free.",16,Ink.BODY)
+	if not _copy.has_area():
+		return
+	_arrow.draw(_tips)
+	var u := _page.grid.compact
+	var shadow := Rect2(_copy.position + Vector2(4,5)*u, _copy.size)
+	Ink.panel(_tips, shadow, Ink.BLACK, 2, 3)
+	Ink.panel(_tips, _copy, Ink.YELLOW, 2, 3.3)
+	var line := Rect2(_copy.position + Vector2(10, 8)*u, Vector2(_copy.size.x - 20*u, 28*u))
+	Ink.words(_tips, line, _title, roundi(24*u), HEADLINE)
+	line.position.y += 25*u
+	Ink.words(_tips, line, _line, roundi(18*u), LETTERING)
+	if not _extra.is_empty():
+		line.position.y += 21*u
+		Ink.words(_tips, line, _extra, roundi(18*u), LETTERING)

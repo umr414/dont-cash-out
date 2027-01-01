@@ -130,7 +130,7 @@ func _switch(where: View) -> void:
 	elif where == View.SCRATCH:
 		cue.emit("paper")
 	var appear := Ink.transition(self,Tween.EASE_OUT)
-	if ledger.motion:
+	if ledger.motion and not guided:
 		body.position.y = -9 if where == View.RESULT else 8
 		appear.tween_property(body,"position:y",0,.245)
 		appear.parallel()

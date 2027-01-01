@@ -97,6 +97,8 @@ func arrange() -> void:
 		target_y = g.lane().get_center().y - content * .5
 		target_height = 35*u
 		score_h = content * .27
+		if guided:
+			score_h = minf(score_h, content - 244*u)
 		gap = 8*u
 		action_y = target_y + content - 75*u
 		distance = action_y - 78*u
@@ -110,6 +112,13 @@ func arrange() -> void:
 			top = target_y + 74*u
 			bottom = g.foot(112) - g.extra*.12
 		ticket_rect = GameLayout.contain(Rect2(g.left, top, w, bottom - top), 310.0/252)
+		if guided:
+			# Leave a clear path down the left side, outside the ticket's print.
+			var ticket_w := minf(w - 28*u, 336*u)
+			var ticket_h := ticket_w * 252.0 / 310
+			var ticket_y := g.y(394,.54) - maxf(0,314 - w)*.31
+			ticket_rect = Rect2(g.left + w - ticket_w, ticket_y - ticket_h/2, ticket_w, ticket_h)
+			distance = action_y - 127*u
 	actions = Rect2(g.right, action_y, w, (75 if g.wide else (84 if multiplayer_hand else 90))*u)
 	target_rect = Rect2(center-103, target_y, 206, target_height)
 	if multiplayer_hand:
