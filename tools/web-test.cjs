@@ -1,7 +1,7 @@
 // Production build tests, using touch, mouse, keyboard and screenshots.
 // Use disposable browser contexts. Fixtures seed only the documented local save.
 // Run "node tools/web-test.cjs [URL | --offline]" after the Godot export.
-const {chromium} = require('playwright')
+const {chromium,devices} = require('playwright')
 const sharp = require('sharp')
 const assert = require('node:assert/strict')
 const path = require('node:path')
@@ -445,6 +445,25 @@ async function preferences(originalPaper){
   console.log('Print registration, flat colors, sliders, reflow, keyboard, persistence, reset and intro passed')
 }
 
+// A missing 3D layer still leaves a working score, shadow and buttons.
+// Check only the die's area, before and after the first practice roll.
+async function checkMobileDice(){
+  for(const profile of ['Pixel 7','iPhone 13']){
+    page=await browser.newPage({...phone,userAgent:devices[profile].userAgent})
+    page.on('pageerror',e=>issues.push(e.message.slice(0,230)))
+    page.on('console',m=>{if(m.type()==='error')issues.push(m.text().slice(0,230))})
+    await open()
+    for(const [state,x,y] of [['idle',183,440],['landed',102,735]]){
+      await tap(x,y,1800)
+      const frame=await picture(profile.replace(' ','-')+'-'+state)
+      assert(frame.count(65,353,230,207,'yellow')>9000,profile+' missing '+state+' die')
+      assert(frame.count(65,353,230,207,'ink')>2200,profile+' missing '+state+' ink')
+    }
+    await page.close()
+  }
+  console.log('Chromium with Android and iPhone user agents rendered idle and landed dice')
+}
+
 async function run(){
   await fs.mkdir(proof,{recursive:true})
   browser=await chromium.launch({channel:'chromium',headless:true,args:['--enable-gpu','--enable-unsafe-swiftshader']})
@@ -459,6 +478,7 @@ async function run(){
     await states()
   }
   await preferences(originalPaper)
+  if(!offline)await checkMobileDice()
   assert.deepEqual(issues,[],'Browser errors: '+issues.join('\n'))
   console.log('Passed:',url)
 }

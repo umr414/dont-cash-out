@@ -29,7 +29,13 @@ var _side := 1.0
 var _face := 1
 
 
-func _init(color: Color, side: float, project_in_canvas := OS.has_feature("android")) -> void:
+static func _use_projection() -> bool:
+	# Mobile WebGL can drop the die's transparent 3D color attachment
+	# even when the shader links. Draw the same mesh with its 3D pose.
+	return OS.has_feature("android") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+
+
+func _init(color: Color, side: float, project_in_canvas := _use_projection()) -> void:
 	size = Vector2i(672, 672)
 	transparent_bg = true
 	own_world_3d = true
