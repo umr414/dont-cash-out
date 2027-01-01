@@ -109,6 +109,7 @@ async function build() {
   const themed=join('<defs><mask id="ink" maskUnits="userSpaceOnUse" x="0" y="0" width="108" height="108">',
     die.replaceAll(Y,'#ffffff'),'</mask></defs><g mask="url(#ink)">',box(0,0,108,108,'#ffffff'),'</g>')
   await plate('art/icons/app.png',108,108,join(red,die),864)
+  for (const size of [192,512]) await plate('platform/web/app-'+size+'.png',108,108,join(red,die),size)
   await plate('platform/launcher/foreground.png',108,108,die,864)
   await plate('platform/launcher/background.png',108,108,red,432)
   await plate('platform/launcher/monochrome.png',108,108,themed,864)

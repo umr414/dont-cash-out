@@ -13,6 +13,8 @@ var _exchange: Rect2
 var _drawing: Rect2
 var _price: Rect2
 var _match := false
+var _pass := false
+var _owner: Rect2
 var _tenths := 0
 var _quoted := 0
 
@@ -20,6 +22,7 @@ var _quoted := 0
 func build() -> void:
 	header(preload("res://art/cels/shop.png"))
 	_match = ledger is MatchHand
+	_pass = ledger is PassHand
 	if _match:
 		party.shop_settled.connect(_settled)
 		party.changed.connect(_watch_timer)
@@ -40,13 +43,21 @@ func _play() -> void:
 		go("play")
 		return
 	if party.shop_pending == "" and ledger.can_play():
+		if _pass:
+			go("pass_play")
+			return
 		if ledger.card and not ledger.playing():
 			ledger.dismiss_result()
 		go("match")
 
 
 func back() -> void:
-	if not _match:
+	if _pass:
+		if ledger.can_play():
+			go("pass_play")
+		else:
+			panel_requested.emit("leave")
+	elif not _match:
 		super.back()
 	elif party.shop_pending == "":
 		go("match")
@@ -94,18 +105,29 @@ func layout() -> void:
 		var content_height := minf(lane.size.y, 376)
 		paint = center - content_height / 2
 		buy = center + content_height / 2 - 152*u
+	if _pass:
+		_owner = Rect2(x,balances-8*u,w,30*u)
+		if grid.wide:
+			_owner.position.y -= 23*u
+		else:
+			balances += 25*u
+			rate += 25*u
+			trade += 25*u
+			paint += 25*u
 	place(wallet, Rect2(x, balances, w, (78 if guided and grid.wide else 86)*u))
 	_exchange = Rect2(x, rate, w, 31*u)
 	place(buttons.Trade, Rect2(x, trade, w, 64*u))
 	_price = Rect2(right, buy - 42*u, w, 30*u)
 	_drawing = Rect2(right + 12, paint, w - 24, _price.position.y - paint - 6*u)
-	place(buttons.One, Rect2(right, buy, (w-14)/2, 72*u))
+	place(buttons.One, Rect2(right, buy, w if _pass else (w-14)/2, 72*u))
 	place(buttons.Five, Rect2(right+(w+14)/2, buy, (w-14)/2, 72*u))
 	place(buttons.Free, Rect2(right, buy, w, 72*u))
 	place(buttons.Play, Rect2(right, buy + 87*u, w, 65*u))
 
 
 func _default_feedback() -> String:
+	if _pass and ledger.can_play():
+		return "One ticket per turn."
 	if _match and ledger.can_win_trade():
 		return "Trade your points to win."
 	if not _match and ledger.needs_free_ticket():
@@ -120,10 +142,13 @@ func _default_feedback() -> String:
 func _sync_buttons() -> void:
 	var idle := not _match or party.shop_pending == ""
 	var open := idle and _tenths == 0 and (not guided or ledger.tickets == 0)
+	if _pass:
+		open = open and ledger.open_shop() and ledger.tickets == 0
+		idle = idle and ledger.open_shop()
 	buttons.One.enable(open and ledger.bucks >= Ledger.PRICE)
 	buttons.Five.enable(open and ledger.bucks >= Ledger.PRICE * 5)
 	buttons.Trade.enable(idle and ledger.points > 0)
-	buttons.Play.enable(idle and ledger.can_play())
+	buttons.Play.enable((idle or _pass) and ledger.can_play())
 	if guided:
 		# Practice reveals Got It only after the Buy 1 pointer has faded.
 		buttons.Play.hide()
@@ -132,7 +157,7 @@ func _sync_buttons() -> void:
 func _update(animate := false) -> void:
 	var free := not _match and ledger.needs_free_ticket()
 	buttons.One.visible = not free
-	buttons.Five.visible = not free
+	buttons.Five.visible = not free and not _pass
 	buttons.Free.visible = free
 	_sync_buttons()
 	var trade := "TRADE ALL"
@@ -218,6 +243,8 @@ func _fade(alpha: float) -> void:
 
 func _draw() -> void:
 	heading()
+	if _pass:
+		Ink.on_paper(self,_owner,"%s    %s / %s PTS" % [party.nick.to_upper(),ledger.earned,party.goal],21)
 	Ink.on_paper(self,_exchange,"1 POINT  =  %d BUCKS" % Ledger.RATE,20)
 	if guided:
 		return

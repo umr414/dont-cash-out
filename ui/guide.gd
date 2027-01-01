@@ -123,10 +123,10 @@ func _draw_nearby() -> void:
 	var mid := content.size.x*.5
 	Raffle.banner(content,Rect2(mid-122,20,244,43),"MULTIPLAYER",_frame)
 	var rules := [
-		["JOIN A TABLE", "Web room or Android on the same Wi-Fi.", "2–4 players. Enter a code and a dare."],
-		["RACE FOR BUCKS", "Trade points in the shop to win.", "Buying a ticket pauses sales for all."],
-		["LIVES", "Can’t afford a ticket? Lose a heart.", "Lose all three and you’re out."],
-		["HARD MODE", "If enabled, Cash Out locks with 6 or", "less to go. Roll until you hit or bust."]
+		["JOIN A TABLE", "Play online or use an Android hotspot.", "2–4 players. Enter a code and a dare."],
+		["RACE FOR BUCKS", "Trade points in the shop to win.", "A purchase can pause sales for all."],
+		["PASS & PLAY", "Share one phone. One run each turn.", "Race for points. Trading keeps your score."],
+		["OPTIONAL RULES", "A rescue costs a heart with Lives on.", "Hard Mode locks Cash Out at 6 or less."]
 	]
 	for i in 4:
 		var x := (14 + (i%2)*291) if wide else 18
@@ -135,4 +135,4 @@ func _draw_nearby() -> void:
 		for j in 2:
 			Ink.on_paper(content,Rect2(x,y+23+j*19,284,20),rules[i][j+1],15,Ink.BODY)
 	Ink.on_paper(content,Rect2(15,214 if wide else 373,content.size.x-30,22),
-		"The winner sets a dare for everyone else.",15,Ink.BOLD)
+		"At a table, everyone else does the winner’s dare.",15,Ink.BOLD)

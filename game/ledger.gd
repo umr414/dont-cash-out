@@ -210,6 +210,18 @@ func snapshot() -> Dictionary:
 	}
 
 
+func replace_with(other: Ledger) -> void:
+	# Keep our existing save and preference signal connections. Iterate only
+	# the keys produced by a validated ledger, never user-provided field names.
+	var data := other.snapshot()
+	for key in data:
+		if key != "v" and key != "card":
+			set(key, data[key])
+	card = Ticket.restore(data.card) if other.card else null
+	preferences_changed.emit()
+	changed.emit(snapshot())
+
+
 static func restore(data: Dictionary) -> Ledger:
 	if data.get("v") != 1 or not data.get("card") is Dictionary:
 		return null

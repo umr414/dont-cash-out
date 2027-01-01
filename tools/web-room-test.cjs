@@ -1,5 +1,5 @@
-// Opt-in integration test. Connects to PeerJS Cloud and Google STUN.
-// Two browser processes exercise the shipped UI and exchange real WebRTC data.
+// Two real browsers. --relay requires a room-service build and checks WebSocket
+// traffic. The legacy build uses PeerJS Cloud and Google STUN.
 const {chromium} = require('playwright')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
@@ -33,16 +33,31 @@ async function open(touch) {
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',m=>{if (/SCRIPT ERROR|ERROR:|SHADER ERROR/.test(m.text())) errors.push(m.text())})
   await p.addInitScript(()=>{
-    const state = window.probe = {sent:[],opens:0,closed:false,code:''}
+    const state = window.probe = {sent:[],opens:0,closed:false,code:'',relay:false,sealed:false}
     window.WebSocket = class extends WebSocket {
       constructor(...args) {
         super(...args)
         const link=new URL(args[0])
+        const relay=link.pathname.match(/^\/v4\/([A-HJ-NP-Z2-9]{7})\/(\d+)$/)
+        if(relay) {
+          state.opens++
+          state.relay=true
+          if(relay[2]==='1') state.code=relay[1]
+          this.addEventListener('close',()=>state.closed=true)
+          return
+        }
         if(!link.hostname.endsWith('peerjs.com')) return
         state.opens++
         const id=link.searchParams.get('id') || ''
         if(!id.includes('-seat-')) state.code=id.split('-').pop()
         this.addEventListener('close',()=>state.closed=true)
+      }
+      send(data) {
+        if(state.relay && typeof data==='string') {
+          if(data==='!seal') state.sealed=true
+          if(/^\d+:[{]/.test(data))state.sent.push(JSON.parse(data.slice(data.indexOf(':')+1)))
+        }
+        return super.send(data)
       }
     }
     // Observe already-serialized commands without mocking discovery or delivery.
@@ -103,8 +118,12 @@ async function run() {
   await type(phone,122,504,'Draw a duck.')
   await click(phone,175,743)
   await click(phone,190,740,1100)
+  const relay=await phone.evaluate(()=>probe.relay)
+  if(process.argv.includes('--relay'))assert(relay,'Relay not selected')
+  if(relay)await phone.waitForFunction(()=>probe.sealed)
   for (const p of [phone,laptop]) {
-    await p.waitForFunction(()=>probe.closed)
+    if (relay) assert(await p.evaluate(()=>probe.relay&&!probe.closed&&!window.Peer))
+    else await p.waitForFunction(()=>probe.closed)
     assert(!await p.evaluate(()=>JSON.stringify(probe.sent).includes('Draw')), 'Dare left before victory')
   }
   await click(laptop,180,480,1450)
@@ -114,7 +133,7 @@ async function run() {
   await shot(phone,'rtc-score')
   if (process.argv.includes('--shop')) await exerciseShop(phone,laptop)
   assert.deepEqual(errors,[])
-  console.log('Two processes, compact code, private votes and a direct roll after signaling closed passed')
+  console.log('Two processes, compact code, private votes and a synchronized roll passed via',relay?'WebSocket relay':'WebRTC')
 }
 
 async function exerciseShop(host,guest) {

@@ -21,6 +21,7 @@ var tray_rect: Rect2
 var distance_rect: Rect2
 var ticket_rect: Rect2
 var opponent_rect: Rect2
+var next_up := ""
 var actions: Rect2
 var _hint: Rect2
 var _layout: GameLayout
@@ -80,9 +81,10 @@ func arrange() -> void:
 	var multiplayer_hand := ledger is MatchHand
 	if multiplayer_hand:
 		var width := w if g.wide else minf(size.x-28,440)
-		opponent_rect = Rect2(g.first_center()-width*.5,g.top,width,g.y(82,.055))
+		var lead := g.y(26,.025) if ledger is PassHand else 0.0
+		opponent_rect = Rect2(g.first_center()-width*.5,g.top+lead,width,g.y(82,.055))
 		if g.wide:
-			lane = lane.grow_side(SIDE_TOP,-opponent_rect.size.y-7*u)
+			lane = lane.grow_side(SIDE_TOP,-opponent_rect.size.y-7*u-lead)
 		else:
 			target_y = opponent_rect.end.y + g.y(10,.04)
 			target_height = g.y(33,.035)
@@ -131,6 +133,16 @@ func arrange() -> void:
 	if not g.wide:
 		var tray_w := minf(300,w-38)
 		tray_rect = Rect2(center - tray_w/2, score_rect.end.y + 3*u, tray_w, distance - score_rect.end.y - 7*u)
+		if ledger is PassHand and card and card.outcome == Ticket.Outcome.OPEN:
+			var top := target_rect.end.y + gap
+			var span := distance - top - 7*u
+			var side := minf(w*.385,span*.87)
+			score_rect = Rect2(g.left,top+(span-side)/2,side,side)
+			# The 3D tray projects relative to its height. Cap the short side
+			# too, or the rolling die and its printed shadow cross the frame.
+			var throw_width := w-side-6
+			var throw_height := minf(span,throw_width)
+			tray_rect = Rect2(score_rect.end.x+6,top+(span-throw_height)*.5,throw_width,throw_height)
 	queue_redraw()
 
 
@@ -140,6 +152,10 @@ func fade_score(value: float) -> void:
 
 
 func _draw() -> void:
+	if ledger is PassHand:
+		var next := "NEXT   " + next_up.to_upper() if next_up else "MATCH OVER"
+		var heading := Rect2(opponent_rect.position.x,_layout.top-2,opponent_rect.size.x,opponent_rect.position.y-_layout.top)
+		Ink.on_paper(self,heading,next,roundi(21*_layout.compact))
 	if not card:
 		if not guided:
 			_scratch()
@@ -154,8 +170,11 @@ func _draw() -> void:
 	var ink := Ink.text_color()
 	ink.a = score_alpha
 	if live:
-		Ink.words(self,score_rect,str(card.total),int(score_rect.size.y * 1.015),Ink.DISPLAY,ink)
-		_rays(score_rect.get_center(),82)
+		var paired := ledger is PassHand and not _layout.wide
+		var area := score_rect.grow(-8) if paired else score_rect
+		Ink.words(self,area,str(card.total),int(score_rect.size.y * (.86 if paired else 1.015)),Ink.DISPLAY,ink)
+		if not paired:
+			_rays(score_rect.get_center(),82)
 		if not guided:
 			_live(ink)
 	else:
@@ -185,9 +204,10 @@ func _scratch() -> void:
 		var info := target_rect
 		info.position.y = top
 		_wallet(info)
-		Ink.on_paper(self,info,"FIRST TO %s" % ledger.goal,23)
+		var unit := " PTS" if ledger is PassHand else ""
+		Ink.on_paper(self,info,"FIRST TO %s%s" % [ledger.goal,unit],23)
 		var hint := "Hard Mode locks banking at 6 to go." if ledger.hard else "Hit the target for double points."
-		if ledger.points:
+		if ledger.points and not ledger is PassHand:
 			hint = "Trade in the shop to win." if ledger.can_win_trade() else "Trade your points in the shop."
 		Ink.on_paper(self,Rect2(x,top+info.size.y+3*u,w,28*u),hint,16,Ink.BOLD)
 	else:
@@ -197,7 +217,9 @@ func _scratch() -> void:
 	Ink.on_paper(self,Rect2(x,lower,w,32*u),"Swipe or tap the silver patch.",20,Ink.BOLD)
 	var plural := "TICKET" if _stock == 1 else "TICKETS"
 	var count := "%s %s LEFT" % [Ink.number(_stock),plural]
-	if ledger is MatchHand:
+	if ledger is PassHand:
+		count = "Tap the blue ticket for standings."
+	elif ledger is MatchHand:
 		count = "%s PTS  ·  " % Ink.number(ledger.points) + count
 	Ink.words(self,Rect2(x,stock,w,29*u),count,18,Ink.DISPLAY,Ink.text_color(_stock_alpha))
 
@@ -205,8 +227,12 @@ func _scratch() -> void:
 func _wallet(box: Rect2) -> void:
 	var span := box.position.x - _layout.right
 	var y := box.get_center().y
-	Ink.icon(self,"cash",Vector2(_layout.right+11,y),21)
-	Ink.on_paper(self,Rect2(_layout.right+24,y-13,span-28,26),str(ledger.bucks),22)
+	var local := ledger is PassHand
+	Ink.icon(self,"point" if local else "cash",Vector2(_layout.right+11,y),21)
+	var amount := str(ledger.bucks)
+	if local:
+		amount = "%s/%s" % [ledger.earned,ledger.goal] if card else str(ledger.earned)
+	Ink.on_paper(self,Rect2(_layout.right+24,y-13,span-28,26),amount,22)
 	if ledger.lives:
 		for i in 3:
 			Raffle.heart(self,Vector2(box.end.x+span*(i+.59)/3.0,y),minf(19,span*.268),i<ledger.hearts)
@@ -258,7 +284,9 @@ func _result() -> void:
 	var next := "1 TICKET LEFT" if n == 1 else "%s TICKETS LEFT" % Ink.number(n)
 	if n == 0:
 		next = "Out of tickets"
-	if ledger is MatchHand:
+	if ledger is PassHand:
+		next = ledger.receipt if ledger.receipt else "%s / %s PTS" % [ledger.earned,ledger.goal]
+	elif ledger is MatchHand:
 		if ledger.bucks >= ledger.goal:
 			next = "Goal reached"
 		elif ledger.receipt != "":

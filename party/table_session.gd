@@ -86,7 +86,7 @@ func configure(target: int, use_lives: bool, hard_mode: bool, delay_ms := TableR
 		_publish()
 
 
-func host(player: String, adapter := "") -> String:
+func host(player: String, adapter := "", internet := false) -> String:
 	if phase != Phase.OFF:
 		return "Leave this room first."
 	nick = Stakes.clean(player)
@@ -94,7 +94,9 @@ func host(player: String, adapter := "") -> String:
 	if error:
 		return error
 	address = adapter
-	if link.web:
+	if internet and not link.supports_web_rooms():
+		return "Online rooms aren't configured here."
+	if link.web or internet:
 		code = RoomCode.web_code(not link.supports_web_rooms())
 	else:
 		if address.is_empty():
@@ -110,7 +112,7 @@ func host(player: String, adapter := "") -> String:
 	if link.open(true, code, address) != OK:
 		return "Can't open a table here. Try again."
 	id = HOST
-	if not link.web:
+	if not link.web and not internet:
 		web_available = guest_page.start(address)
 	_rules = TableRules.new()
 	_rules.join(id, nick)
@@ -134,8 +136,9 @@ func join(player: String, invitation: String, local_test := false) -> String:
 	address = RoomCode.address_for(code)
 	var browser := RoomCode.is_browser_code(code)
 	if browser and not link.supports_web_rooms():
-		# Only an explicit seven-character web join leaves the Android app.
-		# The fragment is read by the game and stays out of HTTP requests.
+		if OS.has_feature("android"):
+			return "Online rooms aren't configured here."
+		# The LAN guest page and desktop editor do not host a PeerJS runtime.
 		var url := RoomCode.WEB_GAME + code + "." + nick.uri_encode()
 		if link.web:
 			JavaScriptBridge.get_interface("cashNearby").follow(RoomCode.WEB_GAME + code,nick)
@@ -421,7 +424,9 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	if now < _ping_at:
 		return
-	_ping_at = now + 5000
+	# The relay can hibernate while a lobby is quiet. Give each side
+	# multiple chances to send a heartbeat before the 90-second timeout.
+	_ping_at = now + (25000 if link.online and RoomRelay.configured() else 5000)
 	for who: int in _last_heard.keys():
 		if now - int(_last_heard[who]) > WEB_TIMEOUT:
 			_disconnected(who)
@@ -472,6 +477,7 @@ func leave() -> void:
 	link.close()
 	set_process(false)
 	_last_heard.clear()
+	_ping_at = 0
 	rows = []
 	phase = Phase.OFF
 	id = 0

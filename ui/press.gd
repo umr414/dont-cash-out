@@ -7,6 +7,8 @@ var sub := ""
 var badge := ""
 var paint := Ink.YELLOW
 var plain := false
+var text_link := false
+var ticket_shape := false
 var point_size := 30
 var corner_radius := 0.0
 var outline_width := 3.5
@@ -103,10 +105,27 @@ func _draw() -> void:
 	var depth := 0.0 if disabled else _depth
 	surface.position.y = 4.5 * depth
 	var center := surface.get_center()
+	if text_link:
+		var high := focus or _hover or depth > .05
+		var ink := Color.WHITE if Ink.dark else Ink.BLACK
+		var length := minf(surface.size.x-29, Ink.BOLD.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x)
+		var left := center.x-length*.5-12
+		if high:
+			Ink.panel(self,Rect2(left-7,center.y-15,length+37,31),Ink.YELLOW,7,2.0,0,frame)
+			ink = Ink.BLACK
+		Ink.words(self,Rect2(left,center.y-13,length,25),title,16,Ink.BOLD,ink)
+		var mark := Vector2(left+length+15,center.y)
+		draw_arc(mark,8.5,0,TAU,22,ink,2.0,true)
+		Ink.words(self,Rect2(mark.x-7,mark.y-9,14,18),"?",15,Ink.DISPLAY,ink)
+		return
 	if not plain:
 		var fill := Ink.SILVER if disabled else paint
 		var radius := corner_radius if corner_radius > 0 else minf(14, size.y * .17)
-		Ink.panel(self, surface, fill, radius, outline_width, 5.0 - surface.position.y, frame)
+		if ticket_shape:
+			Raffle.ticket(self, Rect2(0,5,surface.size.x,surface.size.y), Ink.BLACK, frame, false)
+			Raffle.ticket(self, surface, fill, frame)
+		else:
+			Ink.panel(self, surface, fill, radius, outline_width, 5.0 - surface.position.y, frame)
 	else:
 		var active := focus or (_hover and not disabled) or depth > .05
 		draw_circle(center, 20.0, Ink.YELLOW if active else Ink.PAPER, true, -1, true)
@@ -123,7 +142,7 @@ func _draw() -> void:
 		var icon: Texture2D = Ink.ICONS[badge]
 		draw_texture_rect(icon, Rect2(-15.5,-15.5,31,31), false, Color(1,1,1,_opacity))
 		return
-	var width := size.x - 15
+	var width := size.x - (43 if ticket_shape else 15)
 	var shift := 0.0
 	if not badge.is_empty():
 		var side := minf(32, point_size + 6.0)

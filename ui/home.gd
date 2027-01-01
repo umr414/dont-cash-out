@@ -11,7 +11,9 @@ func build() -> void:
 	var call_to_play := "RESUME" if ledger.playing() else "PLAY SOLO"
 	if not ledger.can_play():
 		call_to_play = "GET TICKETS"
-	button("Nearby", "MULTIPLAYER", Ink.BLUE, 29, go.bind("nearby"), "people")
+	var shared := TableLink.file_only()
+	button("Nearby","PASS & PLAY" if shared else "MULTIPLAYER",Ink.BLUE,29,
+			go.bind("pass_setup" if shared else "nearby"),"people")
 	button("Play", call_to_play, Ink.RED, 40, go.bind("play" if ledger.can_play() else "shop"), "offline")
 	button("Shop", "SHOP", Ink.YELLOW, 26, go.bind("shop"), "shop")
 	button("Inventory", "INVENTORY", Ink.BLUE, 22, go.bind("inventory"), "inventory")

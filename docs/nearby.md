@@ -1,16 +1,22 @@
 # Multiplayer
 
-**Race to the buck target before your friends do.** The winner sets a dare for every other player. Anyone can pass.
+Play on two to four devices or share one. The network modes have a buck goal and private dares. Pass & Play has a point goal.
 
 ## Getting a table together
 
-| Where the host plays | How to join |
+| Mode | How to join |
 | --- | --- |
-| Android app | Connect to the same trusted Wi-Fi or phone hotspot. Host a table, then tap the code. Guests can scan the QR with their camera and open the link in a browser. Android guests can also type the code in the app. |
-| Browser on a phone or computer | Open the [web game](https://umr414.github.io/dont-cash-out/) on each device. Enter different names. Choose **Host Web Room** on one device. On each other device choose **Join Table**, enter the seven-character code and confirm. The host can also tap the code to share a link or QR. |
-| Godot on a computer | Run the Web export first to include the local guest page. Choose the network address that the guests can reach. |
+| Online | One player opens **Multiplayer → Host Online** in the Android app or [web game](https://umr414.github.io/dont-cash-out/). Friends select **Join Table** and enter the seven-character code on any supported network. Use 1.2 on all devices. |
+| Offline hotspot | Make a Wi-Fi hotspot or use trusted Wi-Fi. Connect all the other devices. Choose **Host Offline** on Android. Tap the code to show the QR. Guests can scan it to play in a browser, or type the six- or eight-character code into their Android app. Wi-Fi is required but mobile data can stay off. |
+| Pass & Play | Open **Multiplayer → Pass & Play** on one device, choose the number of players and enter their names in turn order. No connection or room code is required. |
 
-Use the same game version on all devices. Room codes have no spaces. Browser rooms use seven characters and need internet access for setup. Entering a web code in the Android app opens the browser for that game. Native Android rooms use six or eight characters. They work offline, including for browser guests who load the game directly from the host.
+For online games, enter the code in the Android app to stay in it. An online QR code opens the GitHub Pages game. Each device makes an outbound connection to the room service. Keep the host and guests in the foreground.
+
+## Sharing a device
+
+Choose a goal from 50 to 500 points, with optional Lives and Hard Mode. The default is 100 points. Each player starts with 10 bucks. Buy one ticket, scratch it, finish the run and hand over the device when the next name appears. Trade points for more ticket money at the start of later turns. Trading leaves the cumulative score intact. Tap the blue strip for standings. Reach the goal first or be the last player with hearts. Closing the game discards this match. Your solo progress stays separate.
+
+## Network matches
 
 A browser guest needs WebAssembly and WebGL 2. Keep the game in the foreground. On a phone, allow local network access if prompted. If a camera cannot read the code, type the displayed local URL including the part after `#`. A guest Wi-Fi network that isolates devices can prevent joining. Try a private hotspot instead.
 
@@ -46,11 +52,11 @@ These are simulated medians from `tests/pace.gd`, with 500 matches per setting. 
 
 ## Connection and privacy
 
-**Android host.** The host serves a bundled copy of the game during the lobby only. A browser guest downloads it over local HTTP on TCP 41481. The app and browser exchange small JSON messages over a direct WebSocket on TCP 41480. This path uses no external service. Use trusted Wi-Fi or a hotspot. Local connections are unencrypted and the room code encodes a local address plus a random invitation value. Keep it private. Do not expose these ports to the public internet.
+**Offline Android host.** The host serves a bundled copy of the game during the lobby only. A browser guest downloads it over local HTTP on TCP 41481. The app and browser exchange small JSON messages over a direct WebSocket on TCP 41480. This path uses no external service. Use trusted Wi-Fi or a hotspot. Local connections are unencrypted and the room code encodes a local address plus a random invitation value. Keep it private. Do not expose these ports to the public internet.
 
-**Web host.** Choosing an online room loads the bundled [PeerJS library](../third_party/peerjs/). [PeerJS Cloud](https://peerjs.com/server/cloud) introduces browsers using a temporary room ID. Google STUN helps them find reachable addresses. These services receive connection metadata. Peers may learn each other’s network addresses. Names, scores and postgame dares use direct WebRTC data channels. There is no TURN relay, account or public room list. The game closes its signaling connection when the race starts.
+**Online play.** Both the Android app and browser connect to a Cloudflare Worker with secure WebSockets. One Durable Object per room routes messages between guests and the host. The service can see the messages it forwards. The Worker does not write game data to a database. Names, scores, actions and end-of-game dares pass through the relay. There is no public room list or player account.
 
-If a web room won’t connect, check that both devices have the updated site, that the host is still in the lobby, and that both browsers support WebRTC. Some networks block direct connections. Try the same Wi-Fi or use the Android host and scan its local QR. If the page still offers only a tab test, open the published link in a fresh tab and reload.
+If you cannot join, make sure all players use 1.2 and check that the host is still in the lobby. A restricted network may block secure WebSockets. Try a different connection or use a hotspot with an Android host if everyone is together. Rooms made with the old 1.1 browser protocol are incompatible.
 
 Keep the room code private. Players can leave and rejoin an open lobby. If a player disconnects during the race, the table closes without a dare. A completed match keeps its results.
 
@@ -58,7 +64,7 @@ Until the winner is confirmed, each proposed dare stays in memory on its author'
 
 ## Source map
 
-- `party/table_session.gd` coordinates a single table. `table_link.gd` switches between local sockets, browser WebRTC and a same-browser diagnostic. `platform/web/rooms.js` manages the web connections. `guest_page.gd` serves only the specified compressed runtime files.
-- `party/table_rules.gd` checks actions, evaluates the standings and declares the winner. `match_hand.gd` reuses the solo ticket and payout logic. Players send actions such as spin, trade or buy. The host reproduces each draw, confirms orders using a per-player serial number and publishes the result. The host times the pause and guests display the remaining duration. This is a friends-only prototype with predictable shared seeds, unsuitable for wagers.
+- `party/table_session.gd` coordinates a single table. `table_link.gd` selects the LAN socket or the secure relay in `party/room_relay.gd`. `platform/web/rooms.js` handles invitation links and optional development transports. See [the relay notes](../server/README.md). `guest_page.gd` serves only the specified compressed runtime files.
+- `party/table_rules.gd` checks actions, evaluates the standings and declares the winner. `match_hand.gd` reuses the solo ticket and payout logic. Players send actions such as spin, trade or buy. The host reproduces each draw, confirms orders using a per-player serial number and publishes the result. The host times the pause and guests display the remaining duration. Use private rooms with friends. The shared seeds are predictable and unsuitable for wagers.
 - `ui/lobby.gd`, `match_options.gd` and `table_sheet.gd` handle names, rules and invitations. `score_ticket.gd` and `standings.gd` reuse the same counter reels. `results.gd` stages the reveal locally. `finale_print.gd` fits the winning dare to the paper and stamps each word of the final panel separately. The three ink frames for each element come from `tools/ink/finale.cjs`.
 - Build with `tools/web.ps1` before `tools/android.ps1`. `tools/bundle-web.ps1` makes the standalone upload ZIP. Only the APK includes the precompressed copy of the browser build.

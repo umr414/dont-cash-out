@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Play Don't Cash Out! 1.2</title>
+  <style>
+    @font-face { font-family: Lilita; src: url('LilitaOne-Regular.ttf'); font-display: swap }
+    * { box-sizing: border-box }
+    body { margin: 0; background: #a6cdd0; color: black; font: 16px/1.3 system-ui,sans-serif }
+    a,button { color: inherit; touch-action: manipulation; cursor: pointer }
+    main { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center }
+    #play { width: min(100vw,177.778vh); aspect-ratio: 16/9; display: grid; position: relative;
+            text-decoration: none; container-type: inline-size }
+    #play img { display: block; width: 100%; height: auto }
+    .label { position: absolute; inset: 40.5% 39.4% 42% 39.4%; padding-bottom: .15em;
+             display: flex; flex-direction: column; align-items: center; justify-content: center;
+             background: #f42637; background-image: radial-gradient(#0003 .07em, transparent .08em);
+             background-size: .43em .43em; font: 600 clamp(11px,1.9cqw,23px)/1.1 system-ui,sans-serif;
+             border: max(2px,.38cqw) solid #000; border-radius: 1.4cqw; box-shadow: 0 .62cqw black;
+             transition: transform .15s ease-out,box-shadow .15s ease-out,background-color .15s ease-out }
+    strong { font: 5.4cqw/1 Lilita,Impact,sans-serif }
+    svg { width: .58em; margin-left: .15em }
+    #play:hover .label, #play:focus-visible .label { background-color:#ffda06; transform:translateY(-.22cqw); box-shadow:0 .86cqw black }
+    #play:active .label { transform:translateY(.45cqw); box-shadow:0 .14cqw black }
+    #transfer { position: absolute; bottom: max(env(safe-area-inset-bottom),1.1vh); padding: 6px 14px;
+                max-width: 94%; min-height: 34px; background: #fef6dd; border: 2px solid; border-radius: 1rem;
+                font: bold clamp(13px,1.8vw,18px)/1.05 system-ui,sans-serif; text-decoration: underline }
+    #transfer:hover { background: #ffda06 }
+    :focus-visible { outline: 3px solid black; outline-offset: 2px }
+    #play:focus-visible { outline-offset: -5px }
+    [hidden] { display:none }
+    dialog { color: black; background: #fef6dd; border: 3px solid; border-radius: 10px;
+             width: min(92vw, 460px); max-height: 94vh; padding: 18px; box-shadow: 4px 5px #000 }
+    dialog::backdrop { background: #000b }
+    h1 { font: 1.7rem/1 Lilita,Impact,sans-serif; margin: 0; text-transform: uppercase }
+    p { margin: .6em 0 }
+    textarea { width: 100%; resize: none; font: 16px/1.2 monospace; border: 2px solid; padding: 5px }
+    form { display: flex; gap: 10px }
+    form button { background: #a6cdd0; flex: 1; font: 18px/1 Lilita,Impact,sans-serif;
+                  text-transform: uppercase; min-height: 44px; box-shadow: 2px 3px; border: 2px solid; border-radius: 6px }
+    #copy { background: #ffda06; flex: 2 }
+    #logo, #modes { display:none }
+    @media(max-width:600px), (max-height:350px) {
+      .label { inset: 39.5% 26% 41%; letter-spacing:-.015em; font-size:max(10px,2.3cqw) }
+      strong { font-size: 5.8cqw }
+    }
+    @media(max-aspect-ratio:1/1) and (min-height:420px) {
+      main { background:#fef6dd radial-gradient(#0001 .65px,transparent .85px) 0 0/4px 4px; gap: min(5.5vh,28px) }
+      #logo { display:block; width:min(72%,46vh) }
+      #play { width:min(95vw,84vh) }
+      #modes { display:block; text-align:center; margin:0; font: clamp(17px,4.3vw,30px)/1.2 Lilita,Impact,sans-serif; text-transform:uppercase }
+      #transfer { min-height:44px; position:static }
+    }
+    @media(max-height:280px) {
+      dialog { padding:9px; font-size:13px; max-height:96vh; width:min(98%,530px) }
+      h1, #summary { display:none }
+      textarea { display:block; height:30px }
+      #message { font-size:12px }
+      h1 {font-size:18px}
+      textarea { height:32px }
+      form button { min-height:35px }
+      p {margin:4px 0}
+    }
+    @media(max-height:360px) { #transfer { bottom: 1vh; min-height: 26px; padding: 2px 10px; font-size: 12px } }
+    @media(prefers-reduced-motion:reduce) { .label { transition:none } }
+  </style>
+</head>
+<body>
+  <main>
+    <img id="logo" src="wordmark.png" alt="Don’t Cash Out!">
+    <a id="play" href="https://umr414.github.io/dont-cash-out/" target="_blank" rel="noopener noreferrer"
+       aria-label="Play Don't Cash Out! 1.2 on GitHub Pages in a new tab">
+      <img src="ticket.png" width="896" height="504" alt="Can you win 1,000 bucks?">
+      <span class="label"><strong>PLAY<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M4 4H20V20" stroke="currentColor" stroke-width="4" fill="none"/></svg></strong>on GitHub Pages</span>
+    </a>
+    <p id="modes">Solo &nbsp; · &nbsp; Online &nbsp; · &nbsp; Pass &amp; Play</p>
+    <button id="transfer" hidden>Copy my old itch.io save</button>
+  </main>
+  <dialog aria-labelledby="heading">
+    <h1 id="heading">Move your save</h1>
+    <p id="summary"></p>
+    <p>In the game, open <b>Settings → Saves</b>. Paste this code, check it and choose Restore.</p>
+    <textarea id="code" rows="2" readonly aria-label="Save code"></textarea>
+    <p id="message" role="status">Your old save stays here.</p>
+    <form method="dialog"><button type="button" id="copy">Copy code</button><button>Done</button></form>
+  </dialog>
+  <script>
+    // The old itch.io frame and GitHub Pages have separate browser storage.
+    // Offer a local, opt-in transfer. Never put progress in the destination URL.
+    const find = id => document.getElementById(id)
+    function readSave() {
+      try {
+        const primary = 'dont-cash-out.wallet.v1'
+        const key = localStorage.getItem(primary) !== null || localStorage.getItem(primary + '.previous') !== null
+          ? primary : 'dont-cash-out.preview.wallet.v1'
+        for (const name of [key, key + '.previous']) {
+          const raw = localStorage.getItem(name)
+          if (!raw || raw.length > 4096 || /[^\x20-\x7e]/.test(raw)) continue
+          try {
+            const data = JSON.parse(raw)
+            const counts = ['points','bucks','tickets','earned','peak','best','perfects','busts','cashouts']
+            if (data.v === 1 && data.card && typeof data.card === 'object' && !Array.isArray(data.card) &&
+                counts.every(k => Number.isSafeInteger(data[k]) && data[k] >= 0) &&
+                data.points <= data.earned && data.bucks <= data.peak && data.best <= 50) return {data,raw}
+          } catch {}
+        }
+      } catch {}
+    }
+    const dialog = document.querySelector('dialog')
+    const legacy = typeof dialog.showModal === 'function' && readSave()
+    if (legacy) {
+      const code = find('code')
+      const data = legacy.data
+      find('transfer').hidden = false
+      find('transfer').onclick = () => {
+        find('summary').textContent = data.bucks + ' bucks · ' + data.points + ' points · ' + data.tickets + ' tickets'
+        code.value = 'DCO1-' + btoa(legacy.raw)
+        dialog.showModal()
+      }
+      find('copy').onclick = async () => {
+        code.focus()
+        code.select()
+        try {
+          await navigator.clipboard.writeText(code.value)
+          find('message').textContent = 'Code copied. Tap Done, then Play.'
+        } catch {
+          find('message').textContent = 'Copy the selection, then tap Done.'
+        }
+      }
+    }
+  </script>
+</body>
+</html>

@@ -34,18 +34,24 @@ static func lookup(list: Array, seat: int) -> Dictionary:
 	return {}
 
 
+static func score(row: Dictionary) -> int:
+	# Shared-device races track lifetime payouts. Trading those points
+	# never moves a player backwards. Network tables still race to bucks.
+	return int(row.get("score", row.bucks))
+
+
 static func ranked(list: Array) -> Array:
 	var ordered := list.duplicate()
 	ordered.sort_custom(func(a, b):
 		if a.out != b.out:
 			return a.out == 0 or b.out != 0 and a.out > b.out
-		return a.bucks > b.bucks if a.bucks != b.bucks else a.id < b.id)
+		return score(a) > score(b) if score(a) != score(b) else a.id < b.id)
 	return ordered
 
 
 static func place(ordered: Array, index: int) -> int:
 	var row: Dictionary = ordered[index]
-	while index > 0 and not row.out and ordered[index-1].bucks == row.bucks:
+	while index > 0 and not row.out and score(ordered[index-1]) == score(row):
 		index -= 1
 	return index + 1
 

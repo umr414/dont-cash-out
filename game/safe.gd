@@ -24,13 +24,13 @@ func _init(file_path: String = FILE) -> void:
 func open() -> Ledger:
 	var ledger: Ledger
 	if _web:
-		ledger = _decode(_web.read(false))
+		ledger = decode(_web.read(false))
 		if not ledger:
-			ledger = _decode(_web.read(true))
+			ledger = decode(_web.read(true))
 	if not ledger:
-		ledger = _decode(_read(path))
+		ledger = decode(_read(path))
 	if not ledger:
-		ledger = _decode(_read(path + ".previous"))
+		ledger = decode(_read(path + ".previous"))
 	if not ledger:
 		ledger = Ledger.new()
 		if OS.has_feature("web"):
@@ -70,7 +70,7 @@ func _write_file(text: String) -> bool:
 	if _replace_backup:
 		if DirAccess.copy_absolute(path + ".new", path + ".previous") != OK:
 			return false
-	elif _decode(_read(path)) and DirAccess.copy_absolute(path, path + ".previous") != OK:
+	elif decode(_read(path)) and DirAccess.copy_absolute(path, path + ".previous") != OK:
 		return false
 	return DirAccess.rename_absolute(path + ".new", path) == OK
 
@@ -82,7 +82,7 @@ static func _read(file_path: String) -> String:
 	return f.get_as_text() if f and f.get_length() <= LIMIT else ""
 
 
-static func _decode(text: String) -> Ledger:
+static func decode(text: String) -> Ledger:
 	if text.is_empty() or text.length() > LIMIT:
 		return null
 	var parser := JSON.new()

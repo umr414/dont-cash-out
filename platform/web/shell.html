@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#fef6dd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Don't Cash Out!">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="author" content="umr414">
   <link rel="author" href="https://github.com/umr414">
   <meta name="description" content="Scratch a ticket. Roll as close to the target as you dare. Can you win 1,000 bucks?">
@@ -59,6 +63,7 @@
     const saveKey = 'dont-cash-out.wallet.v1'
     const previewKey = 'dont-cash-out.preview.wallet.v1'
     /* DCO_ROOMS */
+    /* DCO_POCKET */
     window.cashStorage = {
       read(backup) {
         try {
@@ -116,6 +121,7 @@
       el('notice').hidden = el('retry').hidden = false
     }
     window.cashReady = () => {
+      window.cashPocket?.ready()
       window.removeEventListener('unhandledrejection', streamFailed)
       window.removeEventListener('resize', fitPaper)
       // Windows WebKit can drop the composited GL layer on a backing-store

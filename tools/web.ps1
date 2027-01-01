@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [Parameter()] [string] $Godot = $(if ($env:GODOT) { $env:GODOT } else { 'godot' }),
-    [switch] $DebugBuild
+    [switch] $DebugBuild,
+    [switch] $DevicePreview
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -29,12 +30,22 @@ Invoke-CashOutGodot -Parameters @('--fixed-fps', '60', '--script', 'tests/practi
 Invoke-CashOutGodot -Parameters @('--script', 'tests/layout.gd')
 Invoke-CashOutGodot -Parameters @('--script', 'tests/nearby.gd')
 Invoke-CashOutGodot -Parameters @('--script', 'tests/nearby_layout.gd')
+Invoke-CashOutGodot -Parameters @('--script', 'tests/pass_play.gd')
+Invoke-CashOutGodot -Parameters @('--script', 'tests/pass_layout.gd')
 Invoke-CashOutGodot -Parameters @($mode, 'Web', $target)
 $html = [IO.File]::ReadAllText($target)
-$marker = '/* DCO_ROOMS */'
-if (!$html.Contains($marker)) { throw 'Missing room bridge in Web shell' }
-$rooms = [IO.File]::ReadAllText((Join-Path $root 'platform/web/rooms.js'))
-[IO.File]::WriteAllText($target,$html.Replace($marker,$rooms),[Text.UTF8Encoding]::new($false))
+foreach ($script in @('rooms','pocket')) {
+    $marker = '/* DCO_' + $script.ToUpperInvariant() + ' */'
+    if (!$html.Contains($marker)) { throw "Missing $script bridge in Web shell" }
+    $html = $html.Replace($marker, [IO.File]::ReadAllText((Join-Path $root "platform/web/$script.js")))
+}
+if ($DevicePreview) {
+    # Web storage is shared across paths, even on a separate Pages branch.
+    $html = $html.Replace('dont-cash-out.wallet.v1','dont-cash-out.devices.wallet.v1')
+    $html = $html.Replace('dont-cash-out.preview.wallet.v1','dont-cash-out.devices.wallet.v1')
+    $html = $html.Replace('https://umr414.github.io/dont-cash-out/','https://umr414.github.io/dont-cash-out/devices/')
+}
+[IO.File]::WriteAllText($target,$html,[Text.UTF8Encoding]::new($false))
 # This optional resource is only requested after an online room is chosen.
 # The APK's local guest export intentionally excludes it.
 Copy-Item -LiteralPath (Join-Path $root 'third_party/peerjs/peerjs.min.js') -Destination $output
@@ -42,5 +53,6 @@ Copy-Item -LiteralPath (Join-Path $root 'art/icons/wordmark.png') -Destination $
 [void](New-Item -ItemType Directory -Force -Path (Join-Path $output 'licenses'))
 Get-ChildItem -LiteralPath (Join-Path $root 'licenses'), (Join-Path $root 'art/fonts') -Filter '*.txt' | Copy-Item -Destination (Join-Path $output 'licenses')
 Set-Content -LiteralPath (Join-Path $output '.nojekyll') -NoNewline -Value ''
+& (Join-Path $PSScriptRoot 'pack-pocket.ps1')
 & (Join-Path $PSScriptRoot 'pack-guests.ps1')
 Get-ChildItem -LiteralPath $output -Force -File | Select-Object Name,Length

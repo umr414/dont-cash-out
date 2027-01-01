@@ -1,8 +1,8 @@
-# Don't Cash Out! 1.1
+# Don't Cash Out! 1.2
 
-[Play in your browser](https://umr414.github.io/dont-cash-out/) · [Download for Android](https://github.com/umr414/dont-cash-out/releases/download/v1.1/DontCashOut.apk) · [itch.io](https://justspector414.itch.io/dont-cash-out) · [Release notes](https://github.com/umr414/dont-cash-out/releases/tag/v1.1)
+[Play in your browser](https://umr414.github.io/dont-cash-out/) · [Download for Android](https://github.com/umr414/dont-cash-out/releases/download/v1.2/DontCashOut.apk) · [itch.io](https://justspector414.itch.io/dont-cash-out) · [Release notes](https://github.com/umr414/dont-cash-out/releases/tag/v1.2)
 
-Roll toward the number on your ticket, bank a safe payout or hit the target exactly for double. In Nearby, race up to three friends for bucks. The winner sets a dare for everyone else, including anyone who ran out of hearts. Anyone can pass.
+Scratch a ticket, roll toward the target and decide when to bank your points. Hit the number exactly for double. Go over and the ticket pays nothing. Play solo, race friends online or pass one phone around.
 
 <p>
   <img src="docs/nearby-home.png" alt="Title screen with multiplayer and solo options" width="24%">
@@ -11,19 +11,27 @@ Roll toward the number on your ticket, bank a safe payout or hit the target exac
   <img src="docs/nearby-winner.png" alt="Winner's spotlight" width="24%">
 </p>
 
-**Updating on Android?** Install 1.1 over the existing Don't Cash Out! app to keep your solo progress. The experimental Cash Out Nearby app keeps its own save. In the same browser and on the same site, 1.1 keeps your original wallet or picks up the preview wallet if there’s no original save.
+**Updating from 1.1?** Install the new APK over the official app to keep your solo save. Use 1.2 on every device in an online match. The earlier Nearby and Relay Test apps have separate storage.
 
 ## Play together
 
-**Phone and laptop, both in a browser.** Open the [web game](https://umr414.github.io/dont-cash-out/) on each device. Choose **Multiplayer** and enter different names. On one device, tap **Host Web Room**. On the other, choose **Join Table**, enter the seven-character code without spaces and confirm. You can also tap the host’s code and scan the QR. Keep the host in the foreground.
+| Mode | How to start | How to win |
+| --- | --- | --- |
+| Online | In the Android app or [browser](https://umr414.github.io/dont-cash-out/), open **Multiplayer → Host Online**. Friends choose **Join Table** and type the seven-character code. Different networks work. | Trade points in the shop to reach the buck goal. The default is 500. |
+| Hotspot | On Android choose **Host Offline**. Everyone connects to the same Wi-Fi or phone hotspot. Mobile data can stay off. Android guests enter the short code. Browser guests scan the host’s local QR. | The same race for bucks, without an internet connection. |
+| Pass & Play | Choose **Multiplayer → Pass & Play**, enter 2–4 names and hand over the device after each ticket. | Race to 100 points or choose a goal from 50 to 500. Trading does not lower your score. |
 
-**Offline with an Android host.** Connect to the same trusted Wi-Fi network or hotspot. In **Don’t Cash Out!**, choose **Multiplayer**, enter a name and tap **Host Table**. Friends with the app can enter the six- or eight-character code under **Join Table**. For a browser guest, tap the host’s code and scan the QR or open the displayed local URL. The phone serves the game. This works without internet.
+Each player has their own balance. In a network match, each player writes a secret dare before tapping **Ready**. The winning dare applies to everyone else. Keep it friendly. Anyone can pass. Only the host can change match settings. Keep the game in the foreground during a network match.
 
-**At the table.** Use the same game version on all devices. Choose the target and rules under **Match Settings**. Each player writes a short private dare, then taps **Ready**. The host taps **Start**. The default race is to 500 bucks. Hard Mode locks Cash Out with six or fewer to go and suggests 250 bucks. With Lives on, spending your last heart eliminates you. The last player standing also wins.
+**Shop.** Tap the storefront beside Back to trade your points for bucks. Buy a ticket for 10 bucks or a pack of five for 50. Purchases pause buying for everyone for one second by default, adjustable from 0 to 5 seconds. Trading stays open. Pass & Play sells one ticket at a time and has no cooldown.
 
-Web rooms use [PeerJS Cloud](https://peerjs.com/server/cloud) and Google STUN for setup. Game messages travel directly between devices. Some networks block direct connections. If a web room won’t connect, try the same Wi-Fi or the offline Android option. [Rules, privacy and connection details](docs/nearby.md)
+Online matches use a Cloudflare WebSocket relay. Entering the code in the APK keeps you in the app. Scanning an online QR opens the browser game. See [rules, connection help and privacy](docs/nearby.md).
 
-**Shop.** Tap the storefront beside the back arrow to trade your points for bucks. Only bucks count toward the goal. Buy one ticket for 10 bucks or five for 50. Each purchase pauses buying for everyone for one second by default. Trading stays open. The host can change the delay in **Match Settings** from 0 to 5 seconds in half-second steps.
+## Browser saves and offline play
+
+Use the [direct game](https://umr414.github.io/dont-cash-out/). After it loads online, **Settings → Saves** shows when Solo and Pass & Play are ready offline. On iPhone or iPad, open the game in Safari and choose **Share → Add to Home Screen**. Enable **Open as Web App** when offered. Start it online once.
+
+Use **Settings → Saves** to save a file or copy a code before changing sites, browsers or devices. The new itch.io launcher opens the game on GitHub Pages. If an old itch.io save is available there, choose **Copy my old itch.io save**. In the game, open **Settings → Saves → Copy or paste a save code**, paste it, check the values and choose **Restore**. A browser, a Home Screen app and the Android app can have separate local saves. There is no automatic cloud sync.
 
 ## Play solo
 
@@ -64,7 +72,9 @@ For the browser build install the matching Godot Web export templates. This comm
 python -m http.server 8759 --bind 127.0.0.1 --directory builds/web
 ```
 
-The optional bundle command writes `builds/DontCashOut-Web.zip` with `index.html` at the root. Open [localhost](http://127.0.0.1:8759/). The [single-threaded Web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) needs WebAssembly and WebGL 2. The published build is on the `gh-pages` branch of this repository.
+The optional bundle command writes `builds/DontCashOut-Web.zip` with `index.html` at the root. Open [localhost](http://127.0.0.1:8759/). The [single-threaded Web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) needs WebAssembly and WebGL 2. The published build is on the `gh-pages` branch of this repository. The separate `./tools/bundle-itch.ps1` command packages the itch.io launcher with a local save transfer option. It points to the same GitHub Pages game.
+
+The production relay accepts browser connections from the published origins. For a different host, run a separate service, update its allowed origins and change `network/cash/room_service` in your copy of `project.godot` before export. See [relay development and local test instructions](server/README.md).
 
 To rebuild the optional standalone copy, run `node tools/pack-local.cjs` after exporting. Open `builds/Dont Cash Out.html` in a current Chromium browser. This offline file has a separate save from GitHub Pages.
 
@@ -90,7 +100,8 @@ The published game uses `com.umr414.dontcashout`. Its current signing certificat
 | --- | --- |
 | `app/` | Main scene, safe margins, navigation and page transitions |
 | `game/` | Standalone ticket rules, wallet transactions and save recovery |
-| `party/` | Race rules, per-player hands, private proposals, invites and network connections |
+| `party/` | Race rules, Pass & Play, hands, private proposals, invites and network connections |
+| `server/` | Cloudflare Worker and per-room Durable Object for online matches |
 | `ui/` | Responsive pages, practice, settings, shared buttons, sliders, text and foil mask |
 | `dice/` | Rigid body, collision tray, beveled mesh and unlit ink shaders |
 | `art/` | Printed animation strips, icons, fonts and font licenses |
@@ -101,4 +112,4 @@ The published game uses `com.umr414.dontcashout`. Its current signing certificat
 
 ## Credits
 
-Online room setup uses [PeerJS](third_party/peerjs/) with [license notices](licenses/peerjs.txt). Room invites use a [vendored QR generator](third_party/qr/) under its [MIT license](licenses/qr-generator.txt). Made with [Godot Engine](https://godotengine.org/). See the [engine license](licenses/godot.txt) and [dependency notices](licenses/godot-dependencies.txt). The last panel uses hand-set [Bangers by Vernon Adams](https://github.com/googlefonts/bangers/tree/ca6d2f15db343ee373e9c62a127f3a48cd251228) under the [SIL Open Font License](licenses/bangers-OFL.txt). The other lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).
+The optional legacy browser transport includes [PeerJS](third_party/peerjs/) with [license notices](licenses/peerjs.txt). Room invites use a [vendored QR generator](third_party/qr/) under its [MIT license](licenses/qr-generator.txt). Made with [Godot Engine](https://godotengine.org/). See the [engine license](licenses/godot.txt) and [dependency notices](licenses/godot-dependencies.txt). The last panel uses hand-set [Bangers by Vernon Adams](https://github.com/googlefonts/bangers/tree/ca6d2f15db343ee373e9c62a127f3a48cd251228) under the [SIL Open Font License](licenses/bangers-OFL.txt). The other lettering uses Lilita One, Barlow, Barlow Condensed and Archivo Black with their [OFL notices](art/fonts/). The four main colors are from Nathan Kirby’s [Blank VHS Box](https://lospec.com/palette-list/blank-vhs-box).

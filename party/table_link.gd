@@ -1,6 +1,6 @@
 class_name TableLink
 extends Node
-## Reliable messages over local WebSockets, browser WebRTC or test tabs.
+## Reliable messages over LAN, Internet rooms, browser WebRTC or test tabs.
 ## Only bounded UTF-8 JSON crosses this boundary. No RPC or object decoding.
 
 signal received(sender: int, message: Dictionary)
@@ -20,7 +20,7 @@ var web := OS.has_feature("web")
 var tabs := false
 var online := false
 var _peer: WebSocketMultiplayerPeer
-var _channel: JavaScriptObject
+var _channel  # RoomRelay, or a JavaScriptObject for legacy Web rooms and test tabs.
 var _waiting := {}
 var _connect_by := 0
 var _active := false
@@ -30,9 +30,16 @@ func _ready() -> void:
 	set_process(false)
 
 
+static func file_only() -> bool:
+	# A double-click HTML preview has no server. Keep the development
+	# two-tab harness behind its explicit query parameter.
+	return OS.has_feature("web") and bool(JavaScriptBridge.eval(
+			"location.protocol === 'file:' && new URLSearchParams(location.search).get('tabs') !== '1'",true))
+
+
 func supports_web_rooms() -> bool:
 	if not web:
-		return false
+		return RoomRelay.configured()
 	var browser := JavaScriptBridge.get_interface("cashNearby")
 	return browser != null and bool(browser.onlineRooms())
 
@@ -45,11 +52,15 @@ func seal() -> void:
 func open(hosting: bool, code: String, address: String = "") -> Error:
 	close()
 	tabs = web and RoomCode.is_tab_code(code)
-	online = web and RoomCode.is_browser_code(code)
+	online = RoomCode.is_browser_code(code) and (web or RoomRelay.configured())
 	if tabs or online:
-		_channel = JavaScriptBridge.get_interface("cashNearby")
+		if online and RoomRelay.configured():
+			_channel = RoomRelay.new()
+		else:
+			_channel = JavaScriptBridge.get_interface("cashNearby")
 		id = HOST if hosting else randi_range(2, 0x3fffffff)
 		if not _channel or not _channel.open(code, id):
+			close()
 			return ERR_UNAVAILABLE
 	else:
 		_peer = WebSocketMultiplayerPeer.new()
@@ -116,21 +127,25 @@ func _channel_status(event: String) -> void:
 		match event.get_slice(":",1):
 			"missing": setup_failed.emit("Room not found. Check the code.")
 			"busy": setup_failed.emit("Code in use. Host again.")
-			"reach": setup_failed.emit("Try the same Wi-Fi or an app host.")
-			_: setup_failed.emit("Web setup failed. Try the Android app.")
+			"reach": setup_failed.emit("No route. Try a different network.")
+			"full": setup_failed.emit("All four seats are taken.")
+			"started": setup_failed.emit("This match has already started.")
+			_: setup_failed.emit("Check your connection and try again.")
 
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	if _connect_by and now >= _connect_by:
 		if online:
-			setup_failed.emit("No connection. Try the same Wi-Fi.")
+			setup_failed.emit("Room timed out. Check your internet.")
 		elif tabs:
 			setup_failed.emit("Test codes only work on one device.")
 		else:
 			_lost(HOST)
 		return
 	if _channel:
+		if _channel is RoomRelay:
+			_channel.poll()
 		for i in MAX_PER_FRAME:
 			if not _active:
 				break

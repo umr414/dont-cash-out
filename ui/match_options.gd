@@ -23,12 +23,12 @@ func build() -> void:
 	_use_lives = party.lives
 	_difficult = party.hard
 	_goal.min_value = MatchHand.MIN_GOAL
-	_goal.max_value = MatchHand.MAX_GOAL
+	_goal.max_value = PassTable.LIMIT if party is PassTable else MatchHand.MAX_GOAL
 	_goal.step = MatchHand.STEP
 	_goal.value = party.goal
-	_custom_target = party.goal != (MatchHand.HARD_GOAL if party.hard else MatchHand.DEFAULT_GOAL)
+	_custom_target = party is PassTable or party.goal != (MatchHand.HARD_GOAL if party.hard else MatchHand.DEFAULT_GOAL)
 	_goal.editable = _host
-	_goal.accessibility_name = "Bucks to win"
+	_goal.accessibility_name = "Points to win" if party is PassTable else "Bucks to win"
 	_goal.value_changed.connect(func(_value): _custom_target = true; content.queue_redraw())
 	content.add_child(_goal)
 	_delay.max_value = TableRules.MAX_COOLDOWN / 1000.0
@@ -73,6 +73,8 @@ func _sync() -> void:
 func arrange() -> void:
 	for item in [_goal, _delay, _lives, _hard]:
 		item.visible = not _confirm
+	if party is PassTable:
+		_delay.hide()
 	if wide:
 		place(_goal, Rect2(25,100,244,43))
 		place(_delay, Rect2(25,192,244,43))
@@ -134,17 +136,26 @@ func _draw_page() -> void:
 		Ink.on_paper(content,Rect2(mid-146,y+34,292,24),"Cash Out locks for everyone.",18,Ink.BOLD)
 		Ink.on_paper(content,Rect2(mid-146,y+59,292,24),"Roll until you hit the target or bust.",17,Ink.BODY)
 		var text := "Try 250 bucks for a short match." if wide else "250 bucks suits a short match."
+		if party is PassTable:
+			text = "This rule applies to every turn."
 		Ink.on_paper(content,Rect2(mid-146,y+87,292,23),text,15,Ink.BOLD)
 		return
 	var x := 25 if wide else 27
 	var w := 244 if wide else 270
-	Ink.on_paper(content,Rect2(x,_goal.position.y-29,w,30),"FIRST TO %s BUCKS" % int(_goal.value),24)
+	var unit := "PTS" if party is PassTable else "BUCKS"
+	Ink.on_paper(content,Rect2(x,_goal.position.y-29,w,30),"FIRST TO %s %s" % [int(_goal.value),unit],24)
 	var y := int(_goal.position.y + 38)
 	Ink.on_paper(content,Rect2(x,y,55,22),"50",15,Ink.BOLD,HORIZONTAL_ALIGNMENT_LEFT)
-	Ink.on_paper(content,Rect2(x+w-55,y,55,22),"750",15,Ink.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
-	var duration := "OFF" if _delay.value == 0 else "%ss" % String.num(_delay.value, 1)
-	Ink.on_paper(content,Rect2(x,_delay.position.y-29,w,29),"SHOP COOLDOWN   " + duration,22)
-	Ink.on_paper(content,Rect2(x,_delay.position.y+40,w,24),"A purchase pauses buying for everyone.",14,Ink.BOLD)
+	Ink.on_paper(content,Rect2(x+w-55,y,55,22),str(int(_goal.max_value)),15,Ink.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
+	if party is PassTable:
+		var tip := Rect2(x,_delay.position.y-13,w,71)
+		Raffle.ticket(content,tip,Ink.BLUE,_frame,false)
+		Ink.words(content,Rect2(x+10,tip.position.y+7,w-20,28),"ONE TICKET PER TURN",20)
+		Ink.words(content,Rect2(x+12,tip.position.y+35,w-24,24),"Trading keeps your score.",16,Ink.BOLD)
+	else:
+		var duration := "OFF" if _delay.value == 0 else "%ss" % String.num(_delay.value, 1)
+		Ink.on_paper(content,Rect2(x,_delay.position.y-29,w,29),"SHOP COOLDOWN   " + duration,22)
+		Ink.on_paper(content,Rect2(x,_delay.position.y+40,w,24),"A purchase pauses buying for everyone.",14,Ink.BOLD)
 	x = 300 if wide else 26
 	for i in 2:
 		y = int([_lives,_hard][i].position.y)
@@ -154,4 +165,6 @@ func _draw_page() -> void:
 			detail = "Lock at 6 or less" if _difficult else "Cash out freely"
 		Ink.on_paper(content,Rect2(x,y+28,155,20),detail,15,Ink.BODY,HORIZONTAL_ALIGNMENT_LEFT)
 	var note := "Changes reset Ready." if _host else "The host sets the rules."
+	if party is PassTable:
+		note = "Last player standing also wins." if _use_lives else "Everyone plays until someone wins."
 	Ink.on_paper(content,Rect2(290 if wide else 22,235 if wide else 425,260 if wide else 280,25),note,15,Ink.BOLD)

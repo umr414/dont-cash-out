@@ -11,6 +11,11 @@ var _levels: Array[LevelSlider] = []
 var _switches: Array[Press] = []
 var _reset: Press
 var solo := true
+var imported: Ledger
+var _saves: Press
+var _pocket: JavaScriptObject
+var _on_backup: JavaScriptObject
+var _candidate: Ledger
 var _ok: Press
 var _cancel: Press
 var _erase: Press
@@ -38,7 +43,12 @@ func build() -> void:
 	for i in SWITCHES.size():
 		_switches.append(make_button("", Ink.BLUE, 20, _toggle.bind(i)))
 		_display_switch(i)
-	_reset = make_button("RESET PROGRESS", Ink.PAPER, 18, _ask_reset.bind(true))
+	if solo and OS.has_feature("web"):
+		_pocket = JavaScriptBridge.get_interface("cashPocket")
+	if _pocket:
+		_saves = make_button("SAVES", Ink.BLUE, 20, _manage_saves)
+		_on_backup = JavaScriptBridge.create_callback(_backup_action)
+	_reset = make_button("RESET" if _saves else "RESET PROGRESS", Ink.PAPER, 18, _ask_reset.bind(true))
 	_reset.visible = solo
 	_ok = make_button("DONE", Ink.YELLOW, 23, back)
 	_cancel = make_button("CANCEL", Ink.YELLOW, 21, _ask_reset.bind(false))
@@ -63,9 +73,39 @@ func arrange() -> void:
 		var y := (80 + 50*i) if wide else (317 + 54*i)
 		place(_switches[i], Rect2(x + w - 86,y,86,45 if wide else 47))
 	var bottom := 285 if wide else 534
+	if _saves:
+		var width := floorf((w-20)/3.0)
+		place(_reset, Rect2(x,bottom,width,57))
+		place(_saves, Rect2(x+width+10,bottom,width,57))
+		place(_ok, Rect2(x+2*width+20,bottom,w-2*width-20,57))
+		return
 	var split := floorf(w * .605)
 	place(_reset, Rect2(x,bottom,split,57))
 	place(_ok, Rect2(x+split+10,bottom,w-split-10,57) if solo else Rect2(x, bottom, w, 57))
+
+
+func _manage_saves() -> void:
+	if busy or _confirm or not solo or not _pocket:
+		return
+	_save()
+	_candidate = null
+	cue.emit("tap")
+	busy = _pocket.manage(JSON.stringify(ledger.snapshot()), _on_backup)
+
+
+func _backup_action(args: Array) -> void:
+	if not busy or not is_inside_tree() or not solo or args.is_empty():
+		return
+	if args[0] == "review" and args.size() == 2 and args[1] is String:
+		_candidate = WalletStore.decode(args[1])
+		_pocket.review(JSON.stringify(_candidate.snapshot()) if _candidate else "")
+	elif args[0] == "apply" and _candidate:
+		imported = _candidate
+		busy = false
+		done.emit()
+	elif args[0] == "close":
+		busy = false
+		_candidate = null
 
 
 func _set_level(value: float, key: StringName, slider: LevelSlider) -> void:
@@ -118,6 +158,8 @@ func _ask_reset(confirm: bool) -> void:
 	var keyboard: bool = focus is Press and focus.keyboard_focus()
 	replace_page(func():
 		_confirm = confirm
+		if _saves:
+			_saves.visible = not _confirm
 		for button in [_reset, _ok] + _switches + _levels:
 			button.visible = not _confirm
 		_cancel.visible = _confirm

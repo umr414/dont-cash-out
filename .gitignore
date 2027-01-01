@@ -10,6 +10,8 @@ builds/
 guest_web/
 dist/
 .work/
+.wrangler/
+.dev.vars*
 .env
 .env.*
 *.p12

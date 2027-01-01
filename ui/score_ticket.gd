@@ -74,7 +74,7 @@ func _press(direction: int) -> void:
 func refresh(immediate := false) -> void:
 	if party.rows.size() < 2:
 		return
-	_rivals = party.rows.filter(func(row): return row.id != party.id)
+	_rivals = [party.mine()] if party is PassTable else party.rows.filter(func(row): return row.id != party.id)
 	if _switching:
 		return
 	var row := TableRules.lookup(_rivals, selected)

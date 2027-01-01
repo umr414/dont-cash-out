@@ -1,0 +1,19 @@
+name = "dont-cash-out-rooms"
+main = "room.mjs"
+compatibility_date = "2025-12-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[vars]
+WEB_ORIGINS = "https://umr414.github.io,https://html-classic.itch.zone,https://html.itch.zone"
+
+[[durable_objects.bindings]]
+name = "TABLES"
+class_name = "CashTable"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CashTable"]

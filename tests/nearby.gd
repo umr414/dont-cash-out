@@ -4,6 +4,7 @@ extends SceneTree
 var issues := 0
 var checks := 0
 var seats: Array[TableSession] = []
+var relay := false
 
 
 func _initialize() -> void:
@@ -234,9 +235,17 @@ func shop_rules() -> void:
 				"Exact hit leaves points unspent even if shop is busy")
 
 
+func _host(s: TableSession, nick: String) -> bool:
+	if not relay:
+		return s.host(nick, "127.0.0.1") == ""
+	if s.host(nick, "", true) != "":
+		return false
+	return await wait_for(func(): return s.phase == TableSession.Phase.LOBBY, "Relay connected")
+
+
 func match_over_loopback() -> void:
 	var h := seats[0]
-	check(h.host("Ace", "127.0.0.1") == "", "Host loopback")
+	check(await _host(h, "Ace"), "Host loopback")
 	var names := ["Ace", "Mia", "Sol", "Max"]
 	for i in range(1,4):
 		check(seats[i].join(names[i], h.code, true) == "", "Join queue")
@@ -282,6 +291,12 @@ func match_over_loopback() -> void:
 	var guard := 0
 	while not actual.finished() and guard < 4000:
 		guard += 1
+		if relay:
+			# Stay under the production relay's burst limit while testing.
+			await create_timer(0.13).timeout
+			if not player.at_stakes():
+				check(false, "Disconnected during relay race")
+				return
 		if not actual.playing() and (actual.tickets == 0 or actual.can_win_trade()):
 			var order := "trade" if actual.points else "buy1"
 			if not player.request_order(order) or not await wait_for(func(): return player.shop_pending == "", "Shop receipt"):
@@ -327,7 +342,7 @@ func simultaneous_shoppers() -> void:
 	var a := seats[1]
 	var b := seats[2]
 	var table := [host,a,b]
-	check(host.host("Host", "127.0.0.1") == "", "Open a shared shop")
+	check(await _host(host, "Host"), "Open a shared shop")
 	a.join("Jin",host.code,true)
 	b.join("Lou",host.code,true)
 	if not await wait_for(func(): return table.all(func(s): return s.rows.size() == 3), "Shop lobby"):
@@ -378,7 +393,7 @@ func simultaneous_shoppers() -> void:
 func drops() -> void:
 	var host := seats[0]
 	var guest := seats[1]
-	check(host.host("A", "127.0.0.1") == "", "Reopen socket")
+	check(await _host(host, "A"), "Reopen socket")
 	guest.join("B", host.code, true)
 	if not await wait_for(func(): return guest.phase == TableSession.Phase.LOBBY, "Guest joined"):
 		return
@@ -400,6 +415,9 @@ func drops() -> void:
 
 
 func run() -> void:
+	relay = "--relay" in OS.get_cmdline_user_args()
+	if relay:
+		ProjectSettings.set_setting(RoomRelay.SETTING, "ws://127.0.0.1:8797")
 	rules()
 	for i in 4:
 		var s := TableSession.new()

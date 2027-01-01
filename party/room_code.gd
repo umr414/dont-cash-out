@@ -1,6 +1,6 @@
 class_name RoomCode
 extends RefCounted
-## Seven letters or digits identify a browser table. Six or eight encode a
+## Seven letters or digits identify an online table. Six or eight encode a
 ## private LAN address. Five is reserved for the local test harness.
 
 const DIGITS := "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"

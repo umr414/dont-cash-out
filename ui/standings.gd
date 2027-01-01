@@ -33,14 +33,15 @@ func refresh() -> void:
 				seat.add_child(NumberReel.new())
 		for i in 3:
 			var reel: NumberReel = seat.get_child(i)
-			reel.show_number([row.bucks,row.points,row.tickets][i],moving)
+			reel.show_number([row.bucks,row.get("score",row.points),row.tickets][i],moving)
 	_layout(true)
 
 
 func _layout(slide := false) -> void:
 	if size.x < 1 or _order.is_empty():
 		return
-	var h := (size.y-31)/4
+	var slots := _order.size() if party is PassTable and party.phase == TableSession.Phase.FINAL else 4
+	var h := (size.y-31)/slots
 	for i in _order.size():
 		var id: int = _order[i].id
 		var seat: Control = _seats[id]
@@ -75,7 +76,7 @@ func _draw_seat(seat: Control, player: int) -> void:
 		return
 	var h := seat.size.y
 	var area := Rect2(Vector2.ZERO,seat.size)
-	var me := player == party.id
+	var me := player == (party.winner if party.phase == TableSession.Phase.FINAL and party is PassTable else party.id)
 	var fill := Ink.YELLOW if me else Ink.BLUE
 	if row.out:
 		fill = Ink.SILVER
@@ -84,7 +85,7 @@ func _draw_seat(seat: Control, player: int) -> void:
 	Ink.words(seat,Rect2(5,0,21,h),str(place),21)
 	var w := area.size.x*.416-29
 	var text: String = row.nick.to_upper()
-	if me and party.phase != TableSession.Phase.FINAL:
+	if me and party.phase != TableSession.Phase.FINAL and not party is PassTable:
 		text = "YOU"
 	var single := not party.lives
 	Ink.words(seat,Rect2(28,0,w,h if single else h*.57),text,19,Ink.DISPLAY,Ink.BLACK,HORIZONTAL_ALIGNMENT_LEFT)

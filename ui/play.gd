@@ -10,12 +10,15 @@ var tray := Tray.new()
 var patch: ScratchPad
 var _rolling := false
 var opponent: ScoreTicket
+var _handoff_in := 0.0
 
 
 func build() -> void:
 	add_child(body)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	print_layer.ledger = ledger
+	if party is PassTable:
+		print_layer.next_up = party.next_name()
 	print_layer.guided = guided
 	body.add_child(print_layer)
 	body.add_child(tray)
@@ -81,6 +84,14 @@ func _draw() -> void:
 	heading()
 
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _handoff_in > 0.0 and not locked:
+		_handoff_in -= delta
+		if _handoff_in <= 0.0:
+			travel.emit("pass_next")
+
+
 func _setup(where: View) -> void:
 	view = where
 	if patch:
@@ -95,6 +106,8 @@ func _setup(where: View) -> void:
 	buttons.Next.visible = where == View.RESULT
 	if ledger is MatchHand:
 		buttons.Shop.visible = not ledger.finished()
+		if ledger is PassHand:
+			buttons.Shop.visible = where != View.RESULT
 	match where:
 		View.SCRATCH:
 			patch = ScratchPad.new()
@@ -107,7 +120,11 @@ func _setup(where: View) -> void:
 			tray.rest(ledger.card.last if ledger.card.last else 1,ledger.ink_moves())
 			_sync_bank()
 		View.RESULT:
-			if ledger is MatchHand and ledger.finished():
+			if ledger is PassHand:
+				print_layer.next_up = party.next_name()
+				buttons.Next.label("SEE RESULTS" if party.winner else "END TURN")
+				_handoff_in = 2.8
+			elif ledger is MatchHand and ledger.finished():
 				buttons.Next.label("WATCH TABLE" if ledger.hearts == 0 else "FINISH")
 			elif ledger is MatchHand and ledger.can_win_trade():
 				buttons.Next.label("TRADE TO WIN")
@@ -209,10 +226,14 @@ func _bank() -> void:
 
 func _shop() -> void:
 	if ledger is MatchHand and not ledger.finished() and not _rolling:
-		go("match_shop")
+		go("pass_shop" if ledger is PassHand else "match_shop")
 
 
 func _next() -> void:
+	if ledger is PassHand:
+		if view == View.RESULT:
+			go("pass_next")
+		return
 	if ledger is MatchHand and ledger.finished():
 		panel_requested.emit("standings")
 		return

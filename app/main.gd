@@ -3,6 +3,7 @@ extends Control
 
 const HOME := preload("res://ui/home.gd")
 const SHOP := preload("res://ui/shop.gd")
+const SETTINGS := preload("res://ui/settings.gd")
 const INVENTORY := preload("res://ui/inventory.gd")
 const PLAY := preload("res://ui/play.gd")
 const LOBBY := preload("res://ui/lobby.gd")
@@ -13,6 +14,7 @@ const DOTS := preload("res://art/icons/dots.png")
 
 var store := WalletStore.new()
 var party := TableSession.new()
+var pass_table := PassTable.new()
 var ledger: Ledger
 var page: Page
 var audio := Foley.new()
@@ -39,6 +41,7 @@ func _ready() -> void:
 	add_child(audio)
 	add_child(music)
 	add_child(party)
+	add_child(pass_table)
 	party.changed.connect(_route_table)
 	party.stopped.connect(_table_closed)
 	set_process(false)
@@ -96,6 +99,11 @@ func _draw() -> void:
 	if current == "results":
 		draw_rect(Rect2(Vector2.ZERO, size), Ink.BLACK)
 		return
+	if current == "pass_handoff":
+		draw_rect(Rect2(Vector2.ZERO,size),Ink.RED)
+		draw_set_transform(paper.position,0.0,paper.scale)
+		Ink.panel(self,Rect2(Vector2(8,8),paper.size-Vector2(16,16)),Ink.RED,7,3.5)
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Ink.BLUE if wide else Ink.sheet())
 	draw_set_transform(paper.position, 0.0, paper.scale)
 	var h := paper.size.y
@@ -143,6 +151,8 @@ func _preferences() -> void:
 		_reprint(self)
 	if party.hand:
 		party.hand.preferences(ledger)
+	if pass_table.hand:
+		pass_table.hand.preferences(ledger)
 	$Halftone.visible = ledger.halftone
 	audio.set_level(ledger.effects * .01 if ledger.sound else 0.0)
 	music.set_level(ledger.music * .01 if ledger.sound else 0.0)
@@ -176,17 +186,35 @@ func _poster_ink(enabled: bool) -> void:
 func _change(where: String) -> void:
 	if changing:
 		return
+	if where == "pass_next" and not pass_table.settled():
+		return
 	changing = true
+	var cover: ColorRect
 	var curtain := current == "results"
 	if page:
 		if _reveal and _reveal.is_valid():
 			_reveal.kill()
 		page.locked = true
 		var fade := Ink.transition(page)
-		fade.tween_property(page,"modulate:a",0.0,.145)
+		if where in ["pass_handoff","pass_next"] or current == "pass_handoff":
+			cover = ColorRect.new()
+			cover.color = Color.WHITE if current == "pass_handoff" and where != "home" else Ink.BLACK
+			cover.modulate.a = 0.0
+			add_child(cover)
+			cover.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+			fade.tween_property(cover,"modulate:a",1.0,.28 if ledger.motion else .13)
+		else:
+			fade.tween_property(page,"modulate:a",0.0,.145)
 		await fade.finished
 		paper.remove_child(page)
 		page.queue_free()
+	if where == "pass_next":
+		pass_table.advance()
+		where = "pass_final" if pass_table.winner else "pass_handoff"
+	elif where == "pass_setup":
+		pass_table.prepare(party.nick,current == "pass_final")
+	elif current.begins_with("pass_") and not where.begins_with("pass_"):
+		pass_table.leave()
 	if where == "play" and not ledger.card and not ledger.can_play():
 		where = "shop"
 	if where in ["match", "match_shop"] and not party.hand:
@@ -198,10 +226,13 @@ func _change(where: String) -> void:
 	if curtain:
 		_poster_ink(false)
 	match where:
-		"shop", "match_shop": page = SHOP.new()
+		"shop", "match_shop", "pass_shop": page = SHOP.new()
 		"inventory": page = INVENTORY.new()
-		"play": page = PLAY.new()
+		"play", "pass_play": page = PLAY.new()
 		"nearby": page = LOBBY.new()
+		"pass_setup": page = preload("res://ui/pass_setup.gd").new()
+		"pass_handoff": page = preload("res://ui/handoff.gd").new()
+		"pass_final": page = preload("res://ui/pass_final.gd").new()
 		"match":
 			party.hand.preferences(ledger)
 			page = PLAY.new()
@@ -211,14 +242,25 @@ func _change(where: String) -> void:
 			page = results
 		_: page = HOME.new()
 	page.name = where.capitalize()
-	page.party = party
-	page.ledger = party.hand if where in ["match", "match_shop"] else ledger
+	page.party = pass_table if where.begins_with("pass_") else party
+	page.ledger = ledger
+	if where in ["match","match_shop","pass_play","pass_shop"]:
+		page.party.hand.preferences(ledger)
+		page.ledger = page.party.hand
 	page.size = paper.size
 	page.modulate.a = 0
 	page.travel.connect(_change)
 	page.panel_requested.connect(_open_dialog)
 	page.cue.connect(_cue)
 	paper.add_child(page)
+	if cover:
+		page.modulate.a = 1.0
+		page.locked = true
+		var uncover := Ink.transition(cover,Tween.EASE_OUT)
+		uncover.tween_property(cover,"modulate:a",0.0,.42 if ledger.motion else .18)
+		await uncover.finished
+		cover.queue_free()
+		page.locked = false
 	if curtain:
 		var black := ColorRect.new()
 		add_child(black)
@@ -289,15 +331,19 @@ func _open_dialog(kind: String) -> void:
 	page.locked = true
 	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	if kind == "settings":
-		dialog = preload("res://ui/settings.gd").new()
-		dialog.solo = current not in ["match", "match_shop", "results", "nearby"]
+		dialog = SETTINGS.new()
+		dialog.solo = current not in ["match","match_shop","results","nearby"] and not page.party is PassTable
 	elif kind == "options":
 		dialog = MATCH_SETTINGS.new()
-		dialog.party = party
+		dialog.party = page.party
+	elif kind == "offline" or (kind == "help" and page.party is PassTable):
+		dialog = preload("res://ui/offline_guide.gd").new()
+		if page.party is PassTable:
+			dialog.local_table = pass_table
 	elif kind in ["invite", "standings", "leave"]:
 		dialog = TABLE_SHEET.new()
 		dialog.kind = kind
-		dialog.party = party
+		dialog.party = page.party
 	else:
 		dialog = preload("res://ui/guide.gd").new()
 		dialog.auto_practice = kind == "practice"
@@ -332,10 +378,16 @@ func _close_dialog(reset := false) -> void:
 	fade.tween_property(dialog, "modulate:a", 0, .16)
 	await fade.finished
 	var leave: bool = dialog is TABLE_SHEET and dialog.leaving
+	var imported: Ledger = dialog.imported if dialog is SETTINGS else null
 	dialog.queue_free()
 	dialog = null
+	if imported:
+		ledger.replace_with(imported)
+		_change("play" if ledger.card else "home")
+		return
 	if leave:
-		party.leave()
+		if page.party == party:
+			party.leave()
 		_change("home")
 		return
 	if reset:

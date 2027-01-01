@@ -9,7 +9,8 @@ $source = Join-Path $builds 'web'
 $destination = Join-Path $builds 'DontCashOut-Web.zip'
 $staging = Join-Path $builds 'DontCashOut-Web.zip.tmp'
 $files = @('index.html','index.js','index.wasm','index.pck','index.png','index.icon.png','peerjs.min.js',
-    'index.apple-touch-icon.png','index.audio.position.worklet.js','index.audio.worklet.js','wordmark.png')
+    'index.apple-touch-icon.png','index.audio.position.worklet.js','index.audio.worklet.js','wordmark.png',
+    'manifest.webmanifest','sw.js','app-192.png','app-512.png','LilitaOne-Regular.ttf','Barlow-SemiBold.ttf')
 $licenses = Get-ChildItem -LiteralPath (Join-Path $source 'licenses') -File -Filter '*.txt'
 if (!$licenses -or !(Test-Path -LiteralPath (Join-Path $source 'licenses/qr-generator.txt'))) {
     throw 'Export the Web game with tools/web.ps1 first.'

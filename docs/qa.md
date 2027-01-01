@@ -1,4 +1,4 @@
-# Test plan for 1.1
+# Test plan for 1.2
 
 Check both local and hosted versions. Use disposable browser profiles and test devices for upgrade checks. Historical results at the end apply only to the earlier builds.
 
@@ -6,9 +6,13 @@ Check both local and hosted versions. Use disposable browser profiles and test d
 
 | Check | Expected |
 | --- | --- |
-| Update Android | Start a run on 1.0 or build 6. Install 1.1 (build 7) in place. Confirm the same package, wallet, settings and active target. Cash Out Nearby must remain separate. |
+| Update Android | Start a run on official 1.1 (build 7). Install 1.2 (build 9) in place. Confirm the same package, wallet, settings and active target. Cash Out Nearby must remain separate. |
 | Browser upgrade | Check a 1.0 save, a preview save, both and a stable backup. The stable wallet takes priority. Next saves must use the stable key and leave preview data intact. |
-| Web room | Open two independent browsers. Host on one, then use Join Table on the other. Try both the seven-character code and the invite link. Lowercase letters normalize and spaces disappear. Close the setup connection at the deal and verify a live roll. |
+| Web room | Open two independent browsers. Host on one, then use Join Table on the other. Try both the seven-character code and the invite link. Lowercase letters normalize and spaces disappear. Confirm the relay remains connected after the deal. Verify a live roll in each direction. |
+| Android and browser | Test both hosting directions on separate networks. The app stays in the foreground when joining by code. Scanning an online QR opens GitHub Pages. |
+| Pass & Play | Seat two or four players. Change the goal, lives and Hard Mode. Verify the red handoff, order, separate wallets, single-ticket turns, rescues and cumulative score after trades. |
+| Offline web | Wait for Settings → Saves to confirm offline readiness. Restart offline and resume a solo run. Check Pass & Play. Try exporting, cancelling, importing, then rejecting a broken backup. |
+| itch.io | Play opens the live game on GitHub Pages. Test a 1.1 wallet, an empty frame and blocked storage. Check the optional transfer manually without sending progress in a URL. |
 | Mobile WebGL | On an Android browser with a small fragment uniform limit, open the web export and then the Android host’s QR page. Check the console for shader link errors and verify the yellow die, pips and outline after the first practice roll. Both exports must use the small light and decal budgets. |
 | Local only | Block all browser requests outside the host’s LAN address. A guest can still load the game, join, finish and see every dare. PeerJS should stay unloaded. |
 | Host, QR and manual join | Same Wi-Fi or hotspot, Android app hosting. Android joins with a code. Browser loads the game from the phone. Wrong code, duplicate name and full lobby give a visible refusal. |
@@ -66,7 +70,9 @@ With Godot 4.8, use `./tools/web.ps1 -Godot 'path/to/godot'`. The build fails on
 - `tests/layout.gd` resizes the real controls through 20 viewport sizes and five interface scales. It checks bounds, overlap, scratch alignment, die input, controls and dialog fit with simulated safe margins.
 - `tools/web-test.cjs` drives Chromium at phone size. It uses real input and records screenshots in `builds/review/`. The suite also seeds disposable browser saves to reproduce rare boundary states independently of luck.
 - `tools/table-test.cjs` uses the local `?tabs=1` diagnostic for same-browser tests. It runs without internet.
-- `tools/web-room-test.cjs` is opt-in. It opens two independent Chromium processes and contacts PeerJS Cloud and Google STUN. It verifies a compact room code, private votes, signaling shutdown and a direct roll.
+- `node tools/web-room-test.cjs https://umr414.github.io/dont-cash-out/ --relay --shop` is an opt-in live check with two Chromium processes. For a private relay, see [local tests](../server/README.md).
+- `node tools/web-saves-test.cjs --local` exercises offline launch, confirmation, cancellation and rejection of invalid backup files. Repeat with `--webkit`.
+- `tests/pass_play.gd` and `tests/pass_layout.gd` check turn order, tickets, scores, match completion and responsive layout.
 - The artwork is reproducible with `npm run art` in `tools/`. A clean run matched all 28 game PNGs and the three Android launcher layers byte for byte.
 
 After installing the tools as described in the README, run the following from the project root. For the first three commands, serve the Web export at port 8759.

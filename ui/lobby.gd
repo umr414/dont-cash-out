@@ -1,4 +1,4 @@
-extends Page
+extends FormPage
 ## Name + room code, then one private sentence. The host can deal only
 ## after every seat has accepted the current rules.
 
@@ -18,31 +18,29 @@ var _editing := false
 var _is_ready := false
 var _connecting := false
 var _draft_layer := Control.new()
-var _raised := false
+
 var _notice := Label.new()
 var _notice_fade: Tween
 var _swap: Tween
-var _focus_field: Control
-var _veil := Control.new()
-var _keyboard_space := 0.0
-var _browser: JavaScriptObject
+
+
+
+
 var _web_room := false
+var _remote := false
+var _nearby_pending := false
 var _android_guest := false
 
 
 func build() -> void:
 	header(LOGO)
-	_veil.visible = false
-	_veil.z_index = 4
-	_veil.draw.connect(_draw_input_backdrop)
-	_veil.gui_input.connect(_gui_input)
-	add_child(_veil)
+	input_layer()
 	if party.link.web:
-		_browser = JavaScriptBridge.get_interface("cashNearby")
 		_web_room = party.link.supports_web_rooms()
 		_android_guest = _browser != null and not str(_browser.guestAddress()).is_empty()
 	if not party.link.web:
 		_addresses = RoomCode.networks()
+	_remote = RoomRelay.configured() and (not party.link.web or _web_room)
 	nickname.placeholder_text = "Your name"
 	nickname.max_length = 10
 	nickname.text = party.nick
@@ -73,16 +71,15 @@ func build() -> void:
 	_notice.add_theme_font_size_override("font_size",14)
 	add_child(_notice)
 	button("Host","HOST TABLE",Ink.RED,32,_host,"people")
+	button("Local","HOST OFFLINE",Ink.PAPER,21,_host.bind(true))
 	button("Join","JOIN TABLE",Ink.BLUE,31,_join)
+	button("Pass","PASS & PLAY",Ink.YELLOW,27,_pass,"people")
+	button("Offline","How to play offline",Ink.PAPER,16,panel_requested.emit.bind("offline")).text_link = true
 	button("Adapter","",Ink.PAPER,17,_cycle_address)
 	button("Invite","",Ink.BLUE,25,panel_requested.emit.bind("invite"))
 	button("Rules","MATCH SETTINGS",Ink.YELLOW,18,panel_requested.emit.bind("options"))
 	button("Ready","READY",Ink.RED,33,_ready_pressed)
 	button("Edit","EDIT",Ink.BLUE,20,_edit)
-	var finish := button("Finish","DONE",Ink.YELLOW,18,_dismiss_keyboard)
-	finish.hide()
-	finish.focus_mode = FOCUS_NONE
-	finish.z_index = 6
 	party.changed.connect(_changed)
 	party.refused.connect(_refused)
 	if party.phase == TableSession.Phase.LOBBY:
@@ -116,74 +113,6 @@ func _compact_code(text: String) -> void:
 	var caret := RoomCode.compact(text.left(code.caret_column)).length()
 	code.text = compact
 	code.caret_column = caret
-
-
-func _style(field: Control) -> void:
-	field.add_theme_font_override("font",Ink.BOLD)
-	field.add_theme_font_size_override("font_size",18 if field == draft else 23)
-	for key in ["font_color","font_readonly_color","font_uneditable_color","caret_color"]:
-		field.add_theme_color_override(key,Ink.BLACK)
-	field.add_theme_color_override("font_placeholder_color",Color("645f56"))
-	field.add_theme_color_override("selection_color",Ink.BLUE)
-	field.add_theme_color_override("font_selected_color",Ink.BLACK)
-	field.add_theme_color_override("clear_button_color",Ink.BLACK)
-	field.add_theme_color_override("clear_button_color_pressed",Ink.RED)
-	for state in ["normal","focus","read_only"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Ink.PAPER
-		style.set_corner_radius_all(8)
-		style.set_border_width_all(3)
-		style.border_color = Ink.RED if state == "focus" else Ink.BLACK
-		style.set_content_margin_all(7)
-		field.add_theme_stylebox_override(state,style)
-	field.focus_entered.connect(_begin_input.bind(field))
-	field.focus_exited.connect(_end_input.bind(field))
-
-
-func _begin_input(field: Control) -> void:
-	if field == draft and not draft.editable:
-		return
-	_focus_field = field
-
-
-func _process(delta: float) -> void:
-	super._process(delta)
-	if not _focus_field:
-		return
-	var ratio := 0.0
-	if _browser:
-		ratio = _browser.keyboardInset()
-	elif OS.has_feature("android") or OS.has_feature("ios"):
-		ratio = float(DisplayServer.virtual_keyboard_get_height()) / maxf(1,DisplayServer.window_get_size().y)
-	var available := size.y * (1.0-ratio)
-	if (_raised != (ratio > .17)) or (_raised and absf(available-_keyboard_space) > 3.0):
-		_raised = ratio > .17
-		_keyboard_space = available
-		if _raised:
-			# Input follows tree order, independently of canvas z_index.
-			_veil.move_to_front()
-			var editor := _draft_layer if _focus_field == draft else _focus_field
-			editor.move_to_front()
-			buttons.Finish.move_to_front()
-		layout()
-
-
-func _dismiss_keyboard() -> void:
-	if _focus_field:
-		_focus_field.release_focus()
-	DisplayServer.virtual_keyboard_hide()
-
-
-func _end_input(field: Control) -> void:
-	if _focus_field == field:
-		_focus_field = null
-		_raised = false
-		layout()
-
-
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and _focus_field:
-		_dismiss_keyboard()
 
 
 func _submit(_text: String, field: LineEdit) -> void:
@@ -223,13 +152,21 @@ func _cycle_address() -> void:
 	_sync()
 
 
-func _host() -> void:
+func _pass() -> void:
+	if not _connecting and not locked:
+		_dismiss_keyboard()
+		party.nick = Stakes.clean(nickname.text)
+		go("pass_setup")
+
+
+func _host(nearby := false) -> void:
 	if screen != Screen.PICK or _connecting or locked:
 		return
 	if _focus_field:
 		_focus_field.release_focus()
 	var address := "" if _addresses.is_empty() else _addresses[_adapter]
-	var message := party.host(nickname.text,address)
+	_nearby_pending = nearby
+	var message := party.host(nickname.text,address,_remote and not nearby)
 	_say(message)
 	if party.phase == TableSession.Phase.CONNECTING:
 		_connecting = true
@@ -290,9 +227,19 @@ func _sync() -> void:
 	nickname.editable = not _connecting
 	code.editable = not _connecting
 	_draft_layer.visible = table
-	buttons.Host.visible = screen == Screen.PICK
+	var picking := screen == Screen.PICK
+	buttons.Host.visible = picking
+	buttons.Local.visible = picking and _remote and not party.link.web
+	buttons.Pass.visible = picking
+	buttons.Offline.visible = picking
+	for item in [buttons.Local,buttons.Pass,buttons.Offline,buttons.Adapter]:
+		item.enable(not _connecting)
 	buttons.Host.enable(not _connecting)
-	if _web_room:
+	if _remote:
+		buttons.Host.point_size = 21 if buttons.Local.visible else 29
+		buttons.Host.label("OPENING…" if _connecting and not _nearby_pending else "HOST ONLINE", "",
+			"" if buttons.Local.visible else "people",_connecting)
+	elif _web_room:
 		buttons.Host.label("OPENING…" if _connecting else "HOST WEB ROOM", "", "people",_connecting)
 	elif party.link.web:
 		buttons.Host.point_size = 23
@@ -300,7 +247,7 @@ func _sync() -> void:
 		buttons.Host.paint = Ink.BLUE
 		buttons.Join.paint = Ink.RED
 	else:
-		buttons.Host.label("HOST TABLE", "", "people")
+		buttons.Host.label("HOST OFFLINE", "", "people")
 	buttons.Join.visible = not table
 	buttons.Join.label("CONNECTING" if _connecting and screen == Screen.JOIN else "JOIN TABLE")
 	buttons.Join.enable(not _connecting)
@@ -382,12 +329,7 @@ func layout() -> void:
 	var w := g.width
 	var a := g.lane()
 	var b := g.lane(true)
-	_veil.visible = _raised
-	buttons.Finish.visible = _raised
-	if _raised:
-		place(_veil,Rect2(Vector2.ZERO,size))
-		place(buttons.Finish,Rect2(size.x-108,16,87,44))
-		_veil.queue_redraw()
+	keyboard_layout()
 	if screen == Screen.TABLE:
 		var top := a.position.y
 		var x := b.position.x
@@ -422,27 +364,33 @@ func layout() -> void:
 		var y := a.position.y + a.size.y*.38
 		if not g.wide:
 			y = g.y(184,.27)
+		if screen == Screen.PICK:
+			y = g.y(168,.26) if not g.wide else a.position.y + a.size.y*.30
+			if buttons.Adapter.visible:
+				y -= 22*u
 		_box = Rect2(g.left,y-49*u,w,59*u)
 		var start := b.get_center().y - 121*u if g.wide else g.foot(313)-g.extra*.51
+		if screen == Screen.PICK and g.wide:
+			start = b.get_center().y - 141*u
 		var x := g.right
 		place(nickname,Rect2(x,start,w,54*u))
 		place(code,Rect2(x,start+64*u,w,54*u))
 		place(_notice,Rect2(x-3,start+119*u,w+6,24*u) if screen == Screen.JOIN else Rect2(x-3,start+57*u,w+6,24*u))
-		place(buttons.Host,Rect2(x,start+86*u,w,62*u))
+		var half := (w-10)*.5
+		place(buttons.Host,Rect2(x,start+86*u,half if buttons.Local.visible else w,62*u))
+		place(buttons.Local,Rect2(x+half+10,start+86*u,half,62*u))
 		place(buttons.Join,Rect2(x,start+158*u,w,62*u))
-		place(buttons.Adapter,Rect2(x,start+225*u,w,43*u))
+		place(buttons.Pass,Rect2(x,start+230*u,w,55*u))
+		place(buttons.Offline,Rect2(g.left,_box.end.y+72*u,w,44*u))
+		place(buttons.Adapter,Rect2(g.left,_box.end.y+119*u,w,43*u))
 		if _raised and _focus_field:
 			_focus_field.position = Vector2((size.x-w)*.5,68)
 		code.z_index = 5 if _raised and code == _focus_field else 0
 		nickname.z_index = 5 if _raised and nickname == _focus_field else 0
 
 
-func _draw_input_backdrop() -> void:
-	if not _raised:
-		return
-	_veil.draw_rect(Rect2(10,10,size.x-20,size.y-20),Ink.sheet())
-	var heading_text := "WRITE A DARE" if _focus_field == draft else ("YOUR NAME" if _focus_field == nickname else "ROOM CODE")
-	Ink.on_paper(_veil,Rect2(24,17,size.x-147,42),heading_text,21,Ink.DISPLAY,HORIZONTAL_ALIGNMENT_LEFT)
+func _editor_title() -> String:
+	return "WRITE A DARE" if _focus_field == draft else ("YOUR NAME" if _focus_field == nickname else "ROOM CODE")
 
 
 func step() -> void:
@@ -462,28 +410,32 @@ func _draw() -> void:
 	var x := grid.left
 	Raffle.banner(self,_box,"MULTIPLAYER" if screen == Screen.PICK else "JOIN TABLE",frame)
 	var y := _box.end.y + 12*u
+	if screen == Screen.PICK:
+		Ink.on_paper(self,Rect2(x,y,w,29*u),"2–4 PLAYERS",23)
+		var line := "Online, on a hotspot or on one phone."
+		if _web_room:
+			line = "Play online or share one phone."
+		elif not _remote:
+			line = "Share a phone or play on the same Wi-Fi."
+		Ink.on_paper(self,Rect2(x,y+31*u,w,24*u),line,16,Ink.BOLD)
+		return
 	Ink.on_paper(self,Rect2(x,y,w,30*u),"2–4 PLAYERS  ·  RACE TO 500 BUCKS",20)
 	Ink.on_paper(self,Rect2(x,y+32*u,w,24*u),"Win and everyone else does your dare.",16,Ink.BOLD)
 	var hint := "Host offline on Wi-Fi or a hotspot."
-	if _web_room:
-		hint = "Play from different phones or computers."
+	if _web_room or _remote:
+		hint = "Online rooms work across networks."
 	elif _android_guest:
 		hint = "Keep both devices on the same Wi-Fi."
 	elif party.link.web:
 		hint = "Local test. Use two tabs on this device."
 	Ink.on_paper(self,Rect2(x,y+58*u,w,24*u),hint,16,Ink.BODY)
 	if screen == Screen.JOIN:
-		var tip := "Web codes open in your browser." if not party.link.web else "Enter the host’s room code."
+		var tip := "Enter the host’s room code."
+		if _remote:
+			tip = "For offline rooms, join the host’s Wi-Fi."
 		if _android_guest and not code.text.is_empty() and nickname.text.is_empty():
 			tip = "Your code is filled in. Add your name."
 		Ink.on_paper(self,Rect2(x,y+84*u,w,24*u),tip,16,Ink.BODY)
-	elif not grid.wide and not buttons.Adapter.visible:
-		var copy := "Trade points and buy tickets in the shop."
-		if _web_room:
-			copy = "Web rooms use PeerJS to connect."
-		elif party.link.web:
-			copy = "Tab tests stay on this device."
-		Ink.on_paper(self, Rect2(grid.right,buttons.Join.get_rect().end.y+7*u,w,26*u),copy,15,Ink.BODY)
 
 
 func _draw_table() -> void:
