@@ -1,4 +1,4 @@
-# Preview design notes
+# Game design notes
 
 For the race rules, room codes and private reveals, see [Nearby](nearby.md). The wallet below describes Play Solo.
 
@@ -20,7 +20,7 @@ Run `node tools/balance.cjs` to enumerate all die outcomes for each target and c
 2. A roll commits its value, resulting total and any payout before the animation. Reloading mid-throw displays the settled outcome. The display cannot reroll a number.
 3. Only an open ticket accepts a roll or cash out. A result remains a receipt until dismissed. Loading a receipt never credits it again.
 4. The shop can change the balances without touching the active card. Inventory distinguishes unspent points from lifetime points earned.
-5. Browser saves use the local key `dont-cash-out.preview.wallet.v1` and a last-good backup. Native saves use `user://wallet-v1.json`. Validation checks the face, target, total, roll count, outcome and ledger before loading.
+5. Browser saves use the local key `dont-cash-out.wallet.v1` and a last-good backup. If both are absent, the game reads the preview wallet from the same browser origin. All new saves go to the stable key. Native saves use `user://wallet-v1.json`. Validation checks the face, target, total, roll count, outcome and ledger before loading.
 
 ## First play and resets
 
@@ -28,7 +28,7 @@ How to Play opens for a new wallet. Dismissing the guide or finishing practice r
 
 Practice uses the same scratch surface and die controls as a live ticket. A fixed target of 8 and a first roll of 5 make the decision concrete. Cash Out keeps 5 demo points. Rolling again shows a 3 and pays 16 demo points for the exact hit. Practice keeps its own state, so it can be opened over a live ticket without changing the target, results, money or next random draw.
 
-![Preview settings](nearby-settings.png)
+![Settings](nearby-settings.png)
 
 ## Rolling
 

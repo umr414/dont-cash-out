@@ -12,7 +12,7 @@ const offline=process.argv[2]==='--offline'
 const url=offline ? pathToFileURL(path.join(base,'Dont Cash Out.html')).href :
     process.argv[2] || 'http://127.0.0.1:8759/'
 const proof=path.join(base,offline?'review-offline':url.includes('github.io')?'review-pages':'review')
-const key='dont-cash-out.preview.wallet.v1'
+const key='dont-cash-out.wallet.v1'
 const issues=[]
 const phone={viewport:{width:360,height:800},deviceScaleFactor:2,isMobile:true,hasTouch:true}
 // The settings paper keeps its own coordinates when the game behind it zooms.
@@ -27,7 +27,7 @@ const open = async()=>{
   assert(response.ok(), 'HTTP '+response.status())
   await page.locator('#load').waitFor({state:'hidden',timeout:120000})
   await wait(490)
-  assert.equal(await page.title(),"Don't Cash Out! Nearby")
+  assert.equal(await page.title(),"Don't Cash Out!")
   const viewport=await page.evaluate(()=>[innerWidth,innerHeight,document.body.scrollHeight,document.querySelector('#canvas').getBoundingClientRect().width])
   assert.deepEqual(viewport,[360,800,800,360])
 }
@@ -457,6 +457,34 @@ async function preferences(originalPaper){
   console.log('Print registration, flat colors, sliders, reflow, keyboard, persistence, reset and intro passed')
 }
 
+async function checkWalletUpgrade(){
+  const preview='dont-cash-out.preview.wallet.v1'
+  const original={...await save(),sound:true,gui_size:100,card:card(2),tickets:7,bucks:34,peak:34}
+  delete original.dark // The 1.0 schema predates dark mode.
+  const experiment={...original,tickets:9,bucks:122,peak:122,card:card(18),dark:true}
+  for(const source of ['original','backup','preview']){
+    await page.evaluate(([key,preview,original,experiment,source])=>{
+      localStorage.removeItem(key)
+      localStorage.removeItem(key+'.previous')
+      localStorage.setItem(preview,JSON.stringify(experiment))
+      if(source!=='preview')
+        localStorage.setItem(key+(source==='backup'?'.previous':''),JSON.stringify(original))
+    },[key,preview,original,experiment,source])
+    await open()
+    await tap(41,43,850) // Leave the resumed run without rolling or spending.
+    await tap(41,43) // Mute to trigger a new save through the game.
+    const record=await save()
+    const expected=source==='preview'?experiment:original
+    assert.equal(record?.sound,false,source+' failed to save after resuming')
+    assert.equal(record.tickets,expected.tickets)
+    assert.equal(record.bucks,expected.bucks)
+    assert.equal(record.dark,!!expected.dark)
+    assert.deepEqual(record.card,expected.card)
+    assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),preview),experiment)
+  }
+  console.log('1.0 wallet, backup priority, open legacy target and preview-only upgrade passed')
+}
+
 // A missing 3D layer still leaves a working score, shadow and buttons.
 // Check only the die's area, before and after the first practice roll.
 async function checkMobileDice(){
@@ -490,7 +518,10 @@ async function run(){
     await states()
   }
   await preferences(originalPaper)
-  if(!offline)await checkMobileDice()
+  if(!offline) {
+    await checkWalletUpgrade()
+    await checkMobileDice()
+  }
   assert.deepEqual(issues,[],'Browser errors: '+issues.join('\n'))
   console.log('Passed:',url)
 }

@@ -1,25 +1,25 @@
-# Don't Cash Out! · Multiplayer snapshot
+# Don't Cash Out! 1.2
 
-[Play the multiplayer snapshot](https://umr414.github.io/dont-cash-out/nearby-shop/) · [Stable 1.0](https://github.com/umr414/dont-cash-out/releases/tag/v1.0.0)
+[Play in your browser](https://umr414.github.io/dont-cash-out/) · [Download for Android](https://github.com/umr414/dont-cash-out/releases/download/v1.2/DontCashOut.apk) · [itch.io](https://justspector414.itch.io/dont-cash-out) · [Release notes](https://github.com/umr414/dont-cash-out/releases/tag/v1.2)
 
 Roll toward the number on your ticket, bank a safe payout or hit the target exactly for double. In Nearby, race up to three friends for bucks. The winner sets a dare for everyone else, including anyone who ran out of hearts. Anyone can pass.
 
 <p>
-  <img src="docs/nearby-home.png" alt="Preview title screen" width="24%">
+  <img src="docs/nearby-home.png" alt="Title screen with multiplayer and solo options" width="24%">
   <img src="docs/nearby-lobby.png" alt="Set the stakes in the lobby" width="24%">
   <img src="docs/nearby-play.png" alt="The storefront beside Back opens the shop during a match" width="24%">
   <img src="docs/nearby-winner.png" alt="Winner's spotlight" width="24%">
 </p>
 
-This branch is for multiplayer experiments. The Android snapshot by [umr414](https://github.com/umr414) installs alongside 1.0 and uses its own saves. The stable [single-player game](https://umr414.github.io/dont-cash-out/) remains available.
+**Updating from 1.0?** Install 1.2 over the original Android app to keep your solo progress. The experimental Cash Out Nearby app keeps its own save. In the same browser and on the same site, 1.2 keeps your original wallet or picks up the preview wallet if there’s no original save.
 
 ## Play together
 
-**Phone and laptop, both in a browser.** Open the [web preview](https://umr414.github.io/dont-cash-out/nearby-shop/) on each device. Choose **Multiplayer** and enter different names. On one device, tap **Host Web Room**. On the other, choose **Join Table**, enter the seven-character code without spaces and confirm. You can also tap the host’s code and scan the QR. Keep the host in the foreground.
+**Phone and laptop, both in a browser.** Open the [web game](https://umr414.github.io/dont-cash-out/) on each device. Choose **Multiplayer** and enter different names. On one device, tap **Host Web Room**. On the other, choose **Join Table**, enter the seven-character code without spaces and confirm. You can also tap the host’s code and scan the QR. Keep the host in the foreground.
 
-**Offline with an Android host.** Connect to the same trusted Wi-Fi network or hotspot. In **Cash Out Nearby**, choose **Multiplayer**, enter a name and tap **Host Table**. Friends with the app can enter the six- or eight-character code under **Join Table**. For a browser guest, tap the host’s code and scan the QR or open the displayed local URL. The phone serves the game. This works without internet.
+**Offline with an Android host.** Connect to the same trusted Wi-Fi network or hotspot. In **Don’t Cash Out!**, choose **Multiplayer**, enter a name and tap **Host Table**. Friends with the app can enter the six- or eight-character code under **Join Table**. For a browser guest, tap the host’s code and scan the QR or open the displayed local URL. The phone serves the game. This works without internet.
 
-**At the table.** Use the same snapshot on all devices. Choose the target and rules under **Match Settings**. Each player writes a short private dare, then taps **Ready**. The host taps **Start**. The default race is to 500 bucks. Hard Mode locks Cash Out with six or fewer to go and suggests 250 bucks. With Lives on, spending your last heart eliminates you. The last player standing also wins.
+**At the table.** Use the same game version on all devices. Choose the target and rules under **Match Settings**. Each player writes a short private dare, then taps **Ready**. The host taps **Start**. The default race is to 500 bucks. Hard Mode locks Cash Out with six or fewer to go and suggests 250 bucks. With Lives on, spending your last heart eliminates you. The last player standing also wins.
 
 Web rooms use [PeerJS Cloud](https://peerjs.com/server/cloud) and Google STUN for setup. Game messages travel directly between devices. Some networks block direct connections. If a web room won’t connect, try the same Wi-Fi or the offline Android option. [Rules, privacy and connection details](docs/nearby.md)
 
@@ -64,9 +64,9 @@ For the browser build install the matching Godot Web export templates. This comm
 python -m http.server 8759 --bind 127.0.0.1 --directory builds/web
 ```
 
-The optional bundle command writes `builds/DontCashOut-Nearby-Web.zip` with `index.html` at the root. Open [localhost](http://127.0.0.1:8759/). The [single-threaded Web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) needs WebAssembly and WebGL 2. The published build is on the `gh-pages` branch of this repository.
+The optional bundle command writes `builds/DontCashOut-Web.zip` with `index.html` at the root. Open [localhost](http://127.0.0.1:8759/). The [single-threaded Web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) needs WebAssembly and WebGL 2. The published build is on the `gh-pages` branch of this repository.
 
-To rebuild the optional standalone preview, run `node tools/pack-local.cjs` after exporting. Open `builds/Dont Cash Out.html` in a current Chromium browser. This offline file has a separate save from GitHub Pages.
+To rebuild the optional standalone copy, run `node tools/pack-local.cjs` after exporting. Open `builds/Dont Cash Out.html` in a current Chromium browser. This offline file has a separate save from GitHub Pages.
 
 For the optional browser checks, run `npm ci`, `npx playwright install chromium` and `npm run check:web` inside `tools/` while the local server is running. To reprint the artwork, use `npm run art` and reimport in Godot.
 
@@ -82,7 +82,7 @@ Use a private keystore outside the repository. Supply its path, alias and passwo
 
 The Android preset exports an unsigned staging file. The script checks the notices, aligns the APK, signs it and verifies the result before replacing `builds/android/DontCashOut.apk`. For updates, keep the same application ID and signing key and increment `version/code` in `export_presets.cfg`. The displayed version comes from `project.godot`.
 
-The snapshot uses its own Android ID `com.umr414.dontcashout.preview` with a single `CN=umr414` signer. The [stable source](https://github.com/umr414/dont-cash-out/tree/v1.0.0) has separate instructions for its historical signing lineage.
+The published game uses `com.umr414.dontcashout`. Its current signing certificate has subject `CN=umr414`. An [Android v3.1 signing lineage](https://source.android.com/docs/security/features/apksigning/v3-1) links it to the playtest. Android 13 and later see the current certificate. Devices on API 24 through 32 see the original one. To reproduce this rotation, supply `DCO_PREVIOUS_STORE` (the original single-key keystore), `DCO_PREVIOUS_PASSWORD` and `DCO_SIGNING_LINEAGE` alongside the current credentials. Other projects with a single signing key can omit all three. Keep both keys, their passwords and the lineage backed up outside the repository.
 
 ## Project map
 

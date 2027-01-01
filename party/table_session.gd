@@ -1,6 +1,6 @@
 class_name TableSession
 extends Node
-## One match, one host, two to four seats. The preview's solo ledger is
+## One match, one host, two to four seats. The solo ledger is
 ## never passed here. A peer can send actions but cannot submit a score.
 
 signal changed
@@ -140,7 +140,7 @@ func join(player: String, invitation: String, local_test := false) -> String:
 		if link.web:
 			JavaScriptBridge.get_interface("cashNearby").follow(RoomCode.WEB_GAME + code,nick)
 		elif OS.shell_open(url) != OK:
-			return "Open the web preview to join."
+			return "Open the web game to join."
 		return "Joining in your browser."
 	if RoomCode.is_tab_code(code) and (not link.web or link.supports_web_rooms()):
 		return "Test code. Ask for a new web room."
@@ -149,7 +149,7 @@ func join(player: String, invitation: String, local_test := false) -> String:
 	if link.web and not address.is_empty():
 		var bridge := JavaScriptBridge.get_interface("cashNearby")
 		if not bridge:
-			return "Open the web preview to join."
+			return "Open the web game to join."
 		var here := str(bridge.guestAddress())
 		if here == "127.0.0.1":
 			address = here

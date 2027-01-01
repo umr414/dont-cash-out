@@ -7,7 +7,7 @@
   <meta name="author" content="umr414">
   <link rel="author" href="https://github.com/umr414">
   <meta name="description" content="Scratch a ticket. Roll as close to the target as you dare. Can you win 1,000 bucks?">
-  <title>Don't Cash Out! · Nearby preview</title>
+  <title>Don't Cash Out!</title>
   <style>
     * { box-sizing: border-box }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: black; touch-action: none }
@@ -56,12 +56,17 @@
     </svg>
   </div>
   <script>
-    const saveKey = 'dont-cash-out.preview.wallet.v1'
+    const saveKey = 'dont-cash-out.wallet.v1'
+    const previewKey = 'dont-cash-out.preview.wallet.v1'
     /* DCO_ROOMS */
     window.cashStorage = {
       read(backup) {
         try {
-          return localStorage.getItem(saveKey + (backup ? '.previous' : '')) || ''
+          // Keep a returning solo player's wallet and its backup together.
+          // Only use the preview if this origin has never saved a stable game.
+          const stable = localStorage.getItem(saveKey) !== null ||
+                         localStorage.getItem(saveKey + '.previous') !== null
+          return localStorage.getItem((stable ? saveKey : previewKey) + (backup ? '.previous' : '')) || ''
         } catch { return '' }
       },
       write(record, previous) {

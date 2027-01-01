@@ -1,4 +1,4 @@
-# Nearby · multiplayer snapshot
+# Multiplayer
 
 **Race to the buck target before your friends do.** The winner sets a dare for every other player. Anyone can pass.
 
@@ -6,11 +6,11 @@
 
 | Where the host plays | How to join |
 | --- | --- |
-| Android preview | Connect to the same trusted Wi-Fi or phone hotspot. Host a table, then tap the code. Guests can scan the QR with their camera and open the link in a browser. Android guests can also type the code in the app. |
-| Browser on a phone or computer | Open the [web preview](https://umr414.github.io/dont-cash-out/nearby-shop/) on each device. Enter different names. Choose **Host Web Room** on one device. On each other device choose **Join Table**, enter the seven-character code and confirm. The host can also tap the code to share a link or QR. |
+| Android app | Connect to the same trusted Wi-Fi or phone hotspot. Host a table, then tap the code. Guests can scan the QR with their camera and open the link in a browser. Android guests can also type the code in the app. |
+| Browser on a phone or computer | Open the [web game](https://umr414.github.io/dont-cash-out/) on each device. Enter different names. Choose **Host Web Room** on one device. On each other device choose **Join Table**, enter the seven-character code and confirm. The host can also tap the code to share a link or QR. |
 | Godot on a computer | Run the Web export first to include the local guest page. Choose the network address that the guests can reach. |
 
-Use the same snapshot on all devices. Room codes have no spaces. Browser rooms use seven characters and need internet access for setup. Entering a web code in the Android preview opens the browser for that game. Native Android rooms use six or eight characters. They work offline, including for browser guests who load the game directly from the host.
+Use the same game version on all devices. Room codes have no spaces. Browser rooms use seven characters and need internet access for setup. Entering a web code in the Android app opens the browser for that game. Native Android rooms use six or eight characters. They work offline, including for browser guests who load the game directly from the host.
 
 A browser guest needs WebAssembly and WebGL 2. Keep the game in the foreground. On a phone, allow local network access if prompted. If a camera cannot read the code, type the displayed local URL including the part after `#`. A guest Wi-Fi network that isolates devices can prevent joining. Try a private hotspot instead.
 

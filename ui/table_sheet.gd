@@ -116,6 +116,6 @@ func _draw_page() -> void:
 		elif party.link.tabs:
 			hint = "Open a second tab on this device."
 			bottom = "Use the same browser and Join Table."
-			tail = "For two devices, open the web preview."
+			tail = "For two devices, open the web game."
 		for i in 3:
 			Ink.on_paper(content,Rect2(middle-145,y+117+i*24,290,24),[hint,bottom,tail][i],16,Ink.BOLD if i==0 else Ink.BODY)

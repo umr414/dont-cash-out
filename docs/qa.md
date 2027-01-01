@@ -1,12 +1,13 @@
-# Test plan for Nearby
+# Test plan for 1.2
 
-The experimental snapshot uses its own save, Android package and page path. Check both local and hosted versions. Historical results at the end apply only to the earlier builds.
+Check both local and hosted versions. Use disposable browser profiles and test devices for upgrade checks. Historical results at the end apply only to the earlier builds.
 
 ## Multiplayer
 
 | Check | Expected |
 | --- | --- |
-| Install beside 1.0 | Both launch. The preview starts with a fresh wallet and asks for no game account. |
+| Update Android from 1.0 | Start a run, install 1.2 over 1.0 and resume. Confirm the same package, wallet and active target. Cash Out Nearby must remain separate. |
+| Browser upgrade | Check a 1.0 save, a preview save, both and a stable backup. The stable wallet takes priority. Next saves must use the stable key and leave preview data intact. |
 | Web room | Open two independent browsers. Host on one, then use Join Table on the other. Try both the seven-character code and the invite link. Lowercase letters normalize and spaces disappear. Close the setup connection at the deal and verify a live roll. |
 | Mobile WebGL | On an Android browser with a small fragment uniform limit, open the web export and then the Android host’s QR page. Check the console for shader link errors and verify the yellow die, pips and outline after the first practice roll. Both exports must use the small light and decal budgets. |
 | Local only | Block all browser requests outside the host’s LAN address. A guest can still load the game, join, finish and see every dare. PeerJS should stay unloaded. |

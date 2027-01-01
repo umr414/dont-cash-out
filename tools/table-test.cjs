@@ -1,4 +1,4 @@
-// Run against a preview export. No network permissions or persisted accounts needed.
+// Run against a Web export. No network permissions or persisted accounts needed.
 // Use actual touch and keyboard input. Observe public room traffic to check privacy.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
@@ -8,7 +8,7 @@ const fs = require('node:fs/promises')
 const base = new URL(process.argv[2] || 'http://127.0.0.1:8759/')
 base.searchParams.set('tabs','1')
 const proof = path.join(__dirname,'..','builds','review-nearby')
-const key = 'dont-cash-out.preview.wallet.v1'
+const key = 'dont-cash-out.wallet.v1'
 const errors = []
 const wait = (p,ms) => p.waitForTimeout(ms)
 const tap = async (p,x,y,ms=620) => {
