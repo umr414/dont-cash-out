@@ -1,0 +1,17 @@
+{
+  "name": "Don't Cash Out!",
+  "short_name": "Don't Cash Out!",
+  "description": "Scratch a ticket, roll the die and decide when to bank. Play solo offline or race your friends.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fef6dd",
+  "theme_color": "#fef6dd",
+  "icons": [
+    { "src": "app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
