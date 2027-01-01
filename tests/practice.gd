@@ -87,7 +87,7 @@ func inspect_cue(lesson: Lesson, step: Lesson.Step, label: String) -> void:
 	if step in [Lesson.Step.ROLL,Lesson.Step.CHOOSE,Lesson.Step.SHOP]:
 		avoid.assign([page.print_layer.tray_rect, page.print_layer.score_rect, page.print_layer.target_rect])
 	elif step >= Lesson.Step.TRADE:
-		avoid.assign([page.wallet.get_rect(),page._exchange,page.practice_art_rect()])
+		avoid.assign([page.wallet.get_rect(),page._exchange,lesson._art])
 	for bounds in avoid:
 		if bounds.has_area():
 			check(not shadow.intersects(bounds), "Caption covers artwork " + label)
@@ -172,12 +172,17 @@ func path(exact: bool) -> void:
 	sizes(guide,Lesson.Step.TRADE)
 	var shop := lesson._page
 	check(shop.buttons.One.disabled and not shop.buttons.Trade.disabled, "Trade before buying")
+	var previous_art := lesson._art
 	shop.buttons.Trade.pressed.emit()
-	await frames(36)
+	await frames(3)
+	check(lesson._art == previous_art and lesson._tips.modulate.a > 0, "Trade art moved under a visible caption")
+	await frames(33)
 	sizes(guide,Lesson.Step.BUY)
 	check(shop.ledger.bucks == 2*pay and shop.ledger.points == 0, "Practice trade")
 	shop.buttons.One.pressed.emit()
-	await frames(36)
+	await frames(3)
+	check(shop.buttons.One.visible and not shop.buttons.Play.visible, "Buy target left before its arrow")
+	await frames(33)
 	sizes(guide,Lesson.Step.DONE)
 	check(shop.ledger.bucks == 2*pay-10 and shop.ledger.tickets == 1, "Purchase price")
 	check(not shop.buttons.One.visible and shop.buttons.Play.title == "GOT IT", "Conclude the practice")

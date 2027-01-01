@@ -44,6 +44,8 @@ var _title := ""
 var _line := ""
 var _extra := ""
 var _copy: Rect2
+var _art: Rect2
+var _frame := -1
 
 
 func _ready() -> void:
@@ -114,13 +116,13 @@ func _process(_delta: float) -> void:
 		elif _page.view == Play.View.RESULT:
 			target = Step.SHOP
 	else:
+		if _frame != _page.frame:
+			_frame = _page.frame
+			_tips.queue_redraw()
 		target = Step.DONE if _sample.tickets else (Step.TRADE if _sample.points else Step.BUY)
 	if target != _step or _hidden:
 		_hidden = false
 		_step = target
-		if _step == Step.DONE:
-			_page.buttons.One.hide()
-			_page.buttons.Five.hide()
 		_fade_tips(1, true)
 
 
@@ -131,8 +133,13 @@ func _fade_tips(alpha: float, replace := false) -> void:
 	if replace:
 		if _tips.modulate.a > 0:
 			_fading.tween_property(_tips,"modulate:a",0,.09)
+			if _step == Step.DONE:
+				for b: Press in [_page.buttons.One, _page.buttons.Five]:
+					_fading.parallel().tween_property(b,"modulate:a",0,.09)
 		_fading.tween_callback(_layout)
 	_fading.tween_property(_tips,"modulate:a",alpha,.15 if alpha else .09)
+	if _step == Step.DONE:
+		_fading.parallel().tween_property(_page.buttons.Play,"modulate:a",1,.15).from(0)
 
 
 func _layout() -> void:
@@ -220,9 +227,25 @@ func _shop(g: GameLayout) -> void:
 			_line = "Each costs %d bucks." % Ledger.PRICE
 			_pair(_page.buttons.One, false, g)
 		Step.DONE:
+			_page.buttons.One.hide()
+			_page.buttons.Five.hide()
+			_page.buttons.Play.show()
 			_title = "READY TO PLAY"
 			_line = "Aim for %s bucks." % Ink.number(Ledger.MILESTONE)
 			_full(_page.buttons.Play, false, g)
+	# Move the illustration only at the invisible point of the caption fade.
+	# The ledger changes immediately, before its wallet finishes animating.
+	var top := g.lane().position.y if g.wide else _page.buttons.Trade.get_rect().end.y + 8*g.compact
+	var bottom := _copy.position.y
+	if _step == Step.TRADE:
+		if not g.wide:
+			top = _copy.end.y + 10*g.compact
+		bottom = _page.buttons.One.position.y
+	_art = Rect2()
+	if bottom - top >= 59:
+		var area := Rect2(g.right + 12, top, g.width - 24, bottom - top).grow(-7)
+		var cell := Shop.STACK.get_size() / Vector2(3,1)
+		_art = GameLayout.contain(area, cell.x/cell.y)
 
 
 func _pair(button: Press, right: bool, g: GameLayout) -> void:
@@ -246,6 +269,8 @@ func _full(button: Press, below: bool, g: GameLayout) -> void:
 func _draw_tips() -> void:
 	if not _copy.has_area():
 		return
+	if _art.has_area():
+		Ink.cel(_tips, Shop.STACK, _art, _page.frame)
 	_arrow.draw(_tips)
 	var u := _page.grid.compact
 	var shadow := Rect2(_copy.position + Vector2(4,5)*u, _copy.size)

@@ -125,7 +125,8 @@ func _sync_buttons() -> void:
 	buttons.Trade.enable(idle and ledger.points > 0)
 	buttons.Play.enable(idle and ledger.can_play())
 	if guided:
-		buttons.Play.visible = ledger.tickets > 0
+		# Practice reveals Got It only after the Buy 1 pointer has faded.
+		buttons.Play.hide()
 
 
 func _update(animate := false) -> void:
@@ -219,7 +220,6 @@ func _draw() -> void:
 	heading()
 	Ink.on_paper(self,_exchange,"1 POINT  =  %d BUCKS" % Ledger.RATE,20)
 	if guided:
-		_draw_practice_art()
 		return
 	var scale_factor := 1.0 + (1.0 - _opacity) * .08 if ledger.motion else 1.0
 	var ink := Ink.text_color()
@@ -240,27 +240,3 @@ func _draw() -> void:
 		Ink.on_paper(self, _price, "CHECKING WITH HOST", 18)
 	else:
 		Ink.words(self, _price, _feedback, 20, Ink.DISPLAY, ink)
-
-func _draw_practice_art() -> void:
-	var area := practice_art_rect()
-	if area.has_area():
-		Ink.cel(self, STACK, area, frame)
-
-
-func practice_art_rect() -> Rect2:
-	var top := _drawing.position.y
-	var bottom := buttons.One.position.y
-	if ledger.tickets:
-		bottom = buttons.Play.position.y - 129 * grid.compact
-	elif grid.wide:
-		if not ledger.points:
-			return Rect2()
-	elif ledger.points:
-		top += 126 * grid.compact
-	else:
-		bottom -= 94 * grid.compact
-	if bottom - top < 59:
-		return Rect2()
-	var box := Rect2(_drawing.position.x,top,_drawing.size.x,bottom-top).grow(-7)
-	var cell := STACK.get_size() / Vector2(3,1)
-	return GameLayout.contain(box, cell.x/cell.y)
