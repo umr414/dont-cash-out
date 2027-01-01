@@ -30,10 +30,14 @@ window/dpi/allow_hidpi=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-; The unlit die is the only mesh. Keep the GLES scene shader small on phones.
+; The die is unlit. Bound shader uniforms on both native GLES and WebGL 2,
+; including browser guests loading the game directly from an Android table.
 limits/opengl/max_lights_per_object.android=2
 limits/opengl/max_renderable_lights.android=2
 limits/opengl/max_decals.android=2
+limits/opengl/max_lights_per_object.web=2
+limits/opengl/max_renderable_lights.web=2
+limits/opengl/max_decals.web=2
 ; Some ES 3.0 drivers cannot report or save compiled program binaries.
 shader_compiler/shader_cache/enabled.android=false
 textures/vram_compression/import_etc2_astc=true

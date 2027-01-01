@@ -8,6 +8,7 @@ The experimental snapshot uses its own save, Android package and page path. Chec
 | --- | --- |
 | Install beside 1.0 | Both launch. The preview starts with a fresh wallet and asks for no game account. |
 | Web room | Open two independent browsers. Host on one, then use Join Table on the other. Try both the seven-character code and the invite link. Lowercase letters normalize and spaces disappear. Close the setup connection at the deal and verify a live roll. |
+| Mobile WebGL | On an Android browser with a small fragment uniform limit, open the web export and then the Android host’s QR page. Check the console for shader link errors and verify the yellow die, pips and outline after the first practice roll. Both exports must use the small light and decal budgets. |
 | Local only | Block all browser requests outside the host’s LAN address. A guest can still load the game, join, finish and see every dare. PeerJS should stay unloaded. |
 | Host, QR and manual join | Same Wi-Fi or hotspot, Android app hosting. Android joins with a code. Browser loads the game from the phone. Wrong code, duplicate name and full lobby give a visible refusal. |
 | Rules | Guests can read the rules. Only the host can save them. Changes clear Ready votes. A player editing a proposal cannot start. |
